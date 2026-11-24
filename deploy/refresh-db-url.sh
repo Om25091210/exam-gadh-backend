@@ -15,6 +15,7 @@ CUR=$(grep '^DATABASE_URL=' api.env | cut -d= -f2- || true)
 umask 077
 { grep -v '^DATABASE_URL=' api.env || true; printf 'DATABASE_URL=%s\n' "$URL"; } > api.env.new
 mv api.env.new api.env
+[ "${1:-}" = "--no-restart" ] && { echo "database password refreshed"; exit 0; }  # used by server-deploy.sh before it migrates and starts everything
 export WEB_HOST ADMIN_HOST
 docker compose up -d --force-recreate api
 echo "database password changed: API restarted"

@@ -46,6 +46,7 @@ for src in backend frontend; do
 done
 cp src-backend/deploy/docker-compose.yml src-backend/deploy/Caddyfile src-backend/deploy/refresh-db-url.sh .
 chmod +x refresh-db-url.sh
+./refresh-db-url.sh --no-restart   # the password in Parameter Store goes stale when RDS rotates it
 cat > /etc/systemd/system/examgadh-db-refresh.service <<'UNITEOF'
 [Unit]
 Description=Refresh the ExamGadh database password in api.env
