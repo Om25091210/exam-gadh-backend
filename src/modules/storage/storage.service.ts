@@ -58,8 +58,8 @@ export class StorageService {
   }
 
   /** A link that works for 10 minutes; used for private files (paid PDFs, doubt attachments). */
-  async presignDownload(key: string, filename?: string) {
-    return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.bucket(), Key: key, ResponseContentDisposition: filename ? `attachment; filename="${filename.replace(/[^A-Za-z0-9._-]/g, '_')}"` : undefined }), { expiresIn: 600 });
+  async presignDownload(key: string, filename?: string, expiresIn = 600) {
+    return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.bucket(), Key: key, ResponseContentDisposition: filename ? `attachment; filename="${filename.replace(/[^A-Za-z0-9._-]/g, '_')}"` : undefined }), { expiresIn });
   }
 
   /** Public images (question/CA pictures) are served by CloudFront. */

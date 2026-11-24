@@ -1,9 +1,9 @@
 /**
  * Question and note text is stored as plain text with a tiny allow-list of inline markers:
- * [b] [i] [sub] [sup]. There is no HTML anywhere: raw tags are stripped on write and the clients
+ * [b] [i] [k] [h] [sub] [sup]. There is no HTML anywhere: raw tags are stripped on write and the clients
  * render the markers as React elements, never with dangerouslySetInnerHTML.
  */
-const MARKERS = ['b', 'i', 'sub', 'sup'] as const;
+const MARKERS = ['b', 'i', 'k', 'h', 'sub', 'sup'] as const; // k = key term (red), h = highlighted note (blue)
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const HTML_TAG = /<\/?[a-zA-Z!][^>]*>/g;

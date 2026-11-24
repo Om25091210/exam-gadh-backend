@@ -129,6 +129,7 @@ model User {
   enrollments   Enrollment[]
   bookmarks     Bookmark[]
   noteLikes     NoteLike[]
+  noteReads     NoteRead[]
   battlePlayers BattlePlayer[]
   battleRating  BattleRating?
   dailyChests   DailyChest[]
@@ -400,6 +401,9 @@ model Note {
 
   subject Subject    @relation(fields: [subjectCode], references: [code])
   likes   NoteLike[]
+  reads   NoteRead[]
+  /// order of the topic inside its subject (chapter number); notes without one sort by id
+  sort    Int        @default(0)
 
   @@index([subjectCode, published])
 }
@@ -409,6 +413,19 @@ model NoteLike {
   userId    String   @db.Uuid
   noteId    String
   createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([noteId])
+}
+
+/// A student finished reading a topic ("Mark as completed").
+model NoteRead {
+  userId      String   @db.Uuid
+  noteId      String
+  completedAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)

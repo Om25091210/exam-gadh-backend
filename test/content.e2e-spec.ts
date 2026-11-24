@@ -36,12 +36,12 @@ describe('content', () => {
     await http().get('/v1/notes/draft_note').set(bearer(s.body.accessToken)).expect(404);
   });
 
-  it('denies paid note content without a paid plan', async () => {
+  it('previews a paid note without a paid plan (full text is gated per subtopic, see notes.e2e-spec)', async () => {
     const s = await login(app, 'n2');
     const h = bearer(s.body.accessToken);
     await http().get('/v1/notes/free_note').set(h).expect(200);
-    const res = await http().get('/v1/notes/paid_note').set(h).expect(403);
-    expect(res.body.error.code).toBe('PAYMENT_REQUIRED');
+    const res = await http().get('/v1/notes/paid_note').set(h).expect(200);
+    expect(res.body.locked).toBe(true);
     await http().get('/v1/notes').expect(401);
   });
 });

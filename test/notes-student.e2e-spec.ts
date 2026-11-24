@@ -16,7 +16,7 @@ describe('student notes: read and like', () => {
   const http = () => request(t.app.getHttpServer());
   const auth = async (sub: string) => bearer((await login(t.app, sub)).body.accessToken);
 
-  it('lists only published notes; a paid note is marked locked and its body is refused', async () => {
+  it('lists only published notes; a paid note is marked locked and only previewed', async () => {
     const h = await auth('a');
     const list = (await http().get('/v1/notes').set(h).expect(200)).body as Array<{ id: string; locked: boolean; likes: number; liked: boolean; sectionCount: number; readMinutes: number; sections?: unknown }>;
     expect(list.map((n) => n.id).sort()).toEqual(['paid-note', 'polity-basics']);
@@ -25,7 +25,7 @@ describe('student notes: read and like', () => {
     expect(list.find((n) => n.id === 'polity-basics')).toMatchObject({ sectionCount: 1, readMinutes: 1, likes: 0, liked: false });
     const free = (await http().get('/v1/notes/polity-basics').set(h).expect(200)).body;
     expect(free.sections).toHaveLength(1);
-    expect((await http().get('/v1/notes/paid-note').set(h).expect(403)).body.error.code).toBe('PAYMENT_REQUIRED');
+    expect((await http().get('/v1/notes/paid-note').set(h).expect(200)).body.locked).toBe(true);
     await http().get('/v1/notes/draft-note').set(h).expect(404);
   });
 

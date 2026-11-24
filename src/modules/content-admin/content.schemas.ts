@@ -71,8 +71,16 @@ export const interviewSchema = z.object({ examId: code, category: z.string().tri
 export const cannedSchema = z.object({ title: z.string().trim().min(2).max(80), bodyEn: rich(1500), bodyHi: rich(1500) });
 export const templateSchema = z.object({ key: z.string().trim().regex(/^[a-z][a-z0-9_.]{2,40}$/, 'lower-case letters, digits, _ and .'), titleEn: rich(120), titleHi: rich(120), bodyEn: rich(500), bodyHi: rich(500) });
 
-const block = z.object({ t: z.enum(['p', 'li', 'h']), x: rich(3000) });
-const lang = z.object({ title: rich(200), blocks: z.array(block).min(1).max(300) });
+const cell = z.string().transform(sanitizeRichText).pipe(z.string().max(3000));
+const noteKey = z.string().regex(/^img\/[a-z0-9]{8,40}\.webp$/);
+// Text blocks (p, li with indent level l, h/h3/h4 headings, callout = highlighted box), tables and pictures. Pictures are S3 keys under notes/.
+const block = z.discriminatedUnion('t', [
+  z.object({ t: z.enum(['p', 'h', 'h3', 'h4', 'callout']), x: rich(6000) }),
+  z.object({ t: z.literal('li'), x: rich(3000), l: z.number().int().min(0).max(3).optional() }),
+  z.object({ t: z.literal('table'), head: z.array(cell).max(12).nullable().optional(), rows: z.array(z.array(cell).max(12)).min(1).max(200) }),
+  z.object({ t: z.literal('img'), k: noteKey, a: z.string().max(200).optional(), w: z.number().int().optional(), h: z.number().int().optional() }),
+]);
+const lang = z.object({ title: rich(200), blocks: z.array(block).min(1).max(400) });
 const section = z.object({ anchor: z.string().regex(/^[a-z0-9_-]{1,40}$/, 'lower-case letters, digits, _ and -'), en: lang.optional(), hi: lang.optional() }).refine((s) => s.en || s.hi, { message: 'write the section in at least one language' });
 export const noteSchema = z
   .object({

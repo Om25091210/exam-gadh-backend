@@ -10,6 +10,8 @@ export const SETTING_DEFAULTS = {
   'attempt.lockStaleSec': 45,
   // Publishing needs both Hindi and English on every question.
   'content.requireBothLanguages': false,
+  // Free students read this many subtopics ("pages") at the top of every paid note before the premium banner.
+  'notes.freeSections': 4,
   'doubts.dailyQuota': 3,
   'doubts.freeMonthly': 2,
   'doubts.slaHours': 48,

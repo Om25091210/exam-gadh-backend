@@ -1,11 +1,10 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AccessLevel } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AccessService } from '../access/access.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ApiError, notFound } from '../common/api-error';
 
 @ApiTags('content')
 @Controller()
@@ -43,18 +42,5 @@ export class ContentController {
     const mine = new Set(liked.map((l) => l.noteId));
     // the list never carries the body (a paid note shows only its title): just how long it takes to read and how many liked it
     return rows.map(({ sections, _count, ...n }) => ({ ...n, locked: n.access === AccessLevel.paid && !paid, likes: _count.likes, liked: mine.has(n.id), sectionCount: Array.isArray(sections) ? sections.length : 0, readMinutes: Math.max(1, Math.round(JSON.stringify(sections ?? []).split(/\s+/).length / 220)) }));
-  }
-
-  @Get('notes/:id')
-  @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
-  async note(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    const note = await this.prisma.note.findFirst({ where: { id, published: true } });
-    if (!note) throw notFound('Note');
-    if (!(await this.access.canAccess(user.id, note.access))) {
-      throw new ApiError(403, 'PAYMENT_REQUIRED', 'A paid plan is required for this note');
-    }
-    const [likes, liked] = await Promise.all([this.prisma.noteLike.count({ where: { noteId: id } }), this.prisma.noteLike.findUnique({ where: { userId_noteId: { userId: user.id, noteId: id } } })]);
-    return { ...note, likes, liked: !!liked };
   }
 }
