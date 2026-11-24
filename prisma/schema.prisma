@@ -404,6 +404,9 @@ model Note {
   reads   NoteRead[]
   /// order of the topic inside its subject (chapter number); notes without one sort by id
   sort    Int        @default(0)
+  /// the book part the topic belongs to (shown as a group heading) and a one-line description
+  part    String     @default("")
+  blurb   String     @default("")
 
   @@index([subjectCode, published])
 }

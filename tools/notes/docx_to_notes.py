@@ -125,6 +125,7 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--prefix', default='N', help='short code used in subject/topic ids, e.g. CGM')
     ap.add_argument('--lang', default='en', choices=['en', 'hi'])
+    ap.add_argument('--title', required=True, help='name of the document as students see it (one card on the Notes home)')
     ap.add_argument('--max-width', type=int, default=1200)
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out, 'images'), exist_ok=True)
@@ -135,7 +136,9 @@ def main():
     root = etree.fromstring(z.read('word/document.xml'))
     body = root.find(W + 'body')
 
-    subjects, cur_subj, cur_note, cur_sec = [], None, None, None
+    subjects, cur_subj, cur_note, cur_sec, cur_part = [], None, None, None, ''
+    subjects.append({'code': a.prefix.upper(), 'order': 1, 'title': a.title, 'notes': []})
+    cur_subj = subjects[0]
     pending_images = {}  # media path -> hash name
     stats = {'tables': 0, 'callouts': 0, 'images': 0, 'paragraphs': 0, 'bullets': 0, 'skipped_empty': 0}
 
@@ -171,16 +174,9 @@ def main():
     def new_note(title):
         nonlocal cur_note, cur_sec
         n = len(sum((s['notes'] for s in subjects), [])) + 1
-        cur_note = {'id': f'{a.prefix.lower()}-c{n}', 'order': n, 'title': title, 'sections': []}
+        cur_note = {'id': f'{a.prefix.lower()}-c{n}', 'order': n, 'part': cur_part, 'title': title, 'sections': []}
         cur_sec = None
-        if cur_subj is None:
-            cur_subj_default()
         cur_subj['notes'].append(cur_note)
-
-    def cur_subj_default():
-        nonlocal cur_subj
-        cur_subj = {'code': f'{a.prefix.upper()}_P0', 'order': 0, 'title': 'General', 'notes': []}
-        subjects.append(cur_subj)
 
     started = False
     for el in body:
@@ -190,16 +186,13 @@ def main():
             text = plain(el)
             if st == 'Heading1':
                 t = text
-                if re.match(r'^Part\s*[-–]?\s*\d+', t, re.I):
+                if re.match(r'^(Part|खंड|खण्ड)\s*[-–]?\s*\d+', t, re.I):
                     started = True
-                    num = int(re.search(r'\d+', t).group())
-                    title = re.sub(r'^Part\s*[-–]?\s*\d+\s*[:\-–—]?\s*', '', t, flags=re.I).strip() or t
-                    cur_subj = {'code': f'{a.prefix.upper()}_P{num}', 'order': num, 'title': title, 'notes': []}
-                    subjects.append(cur_subj)
+                    cur_part = re.sub(r'^(Part|खंड|खण्ड)\s*[-–]?\s*\d+\s*[:：\-–—]?\s*', '', t, flags=re.I).strip() or t
                     cur_note = None
                 elif re.match(r'^(Chapter|Unit|Topic|अध्याय)\s*\d+', t, re.I):
                     started = True
-                    title = re.sub(r'^(Chapter|Unit|Topic|अध्याय)\s*\d+\s*[:\-–—]?\s*', '', t, flags=re.I).strip() or t
+                    title = re.sub(r'^(Chapter|Unit|Topic|अध्याय)\s*\d+\s*[:：\-–—]?\s*', '', t, flags=re.I).strip() or t
                     new_note(title)
                 continue
             if not started or cur_note is None:
@@ -284,7 +277,7 @@ def main():
     for s in subjects:
         s['notes'] = [n for n in s['notes'] if n['sections']]
     subjects = [s for s in subjects if s['notes']]
-    json.dump({'lang': a.lang, 'prefix': a.prefix.upper(), 'subjects': subjects}, open(os.path.join(a.out, 'notes.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({'lang': a.lang, 'prefix': a.prefix.upper(), 'title': a.title, 'subjects': subjects}, open(os.path.join(a.out, 'notes.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     nn = sum(len(s['notes']) for s in subjects)
     ns = sum(len(n['sections']) for s in subjects for n in s['notes'])
     rep = [f'subjects: {len(subjects)}', f'topics: {nn}', f'subtopics: {ns}'] + [f'{k}: {v}' for k, v in stats.items()] + [f'images written: {len(dims)}']

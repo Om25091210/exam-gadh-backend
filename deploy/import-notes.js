@@ -15,6 +15,17 @@ async function load() {
   }
   return JSON.parse(fs.readFileSync(arg('file'), 'utf8'));
 }
+// the order of the document cards on the Notes home
+const SORT = { CGM: 101, CGH: 102, INE: 103, INH: 104 };
+const blurbOf = (n) => {
+  const clean = (x) => x.replace(/\[\/?(b|i|k|h|sub|sup)\]/g, '').replace(/\s+/g, ' ').replace(/^(What will (you )?(learn|get)[^?]*\?|इस अध्याय से क्या[^?]*\?)\s*/i, '').trim();
+  const blocks = n.sections.slice(0, 2).flatMap((x) => x.blocks).filter((x) => x.t === 'callout' || x.t === 'p');
+  for (const x of blocks) {
+    const t = clean(x.x || '');
+    if (t.length > 40 && !/^(भाग|खंड|अध्याय|Part|Chapter)\b/i.test(t)) return t.length > 150 ? t.slice(0, 147).replace(/\s\S*$/, '') + '…' : t;
+  }
+  return '';
+};
 (async () => {
   const data = await load();
   const access = arg('access') || 'paid';
@@ -24,15 +35,12 @@ async function load() {
   try {
     let topics = 0, sections = 0;
     for (const s of data.subjects) {
-      const names = lang === 'hi' ? { nameHi: s.title } : { nameEn: s.title };
       if (!flagDry()) {
-        const old = await prisma.subject.findUnique({ where: { code: s.code } });
         await prisma.subject.upsert({
           where: { code: s.code },
-          create: { code: s.code, nameEn: s.title, nameHi: s.title, sort: 100 + s.order },
-          update: { ...names, sort: 100 + s.order },
+          create: { code: s.code, nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order },
+          update: { nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order },
         });
-        void old;
       }
       for (const n of s.notes) {
         const secs = n.sections.map((x) => ({ anchor: x.anchor, [lang]: { title: x.title, blocks: x.blocks } }));
@@ -47,10 +55,14 @@ async function load() {
         const titles = lang === 'hi' ? { titleHi: n.title } : { titleEn: n.title };
         await prisma.note.upsert({
           where: { id: n.id },
-          create: { id: n.id, subjectCode: s.code, titleEn: n.title, titleHi: n.title, access, sections: merged, sort: n.order, published: publish },
-          update: { ...titles, subjectCode: s.code, sections: merged, sort: n.order, version: { increment: 1 }, ...(publish ? { published: true } : {}) },
+          create: { id: n.id, subjectCode: s.code, titleEn: n.title, titleHi: n.title, access, sections: merged, sort: n.order, part: n.part || '', blurb: blurbOf(n), published: publish },
+          update: { ...titles, subjectCode: s.code, sections: merged, sort: n.order, part: n.part || '', blurb: blurbOf(n), version: { increment: 1 }, ...(publish ? { published: true } : {}) },
         });
       }
+    }
+    if (!flagDry()) { // the first import grouped chapters into one subject per Part: drop those now-empty subjects
+      const gone = await prisma.subject.deleteMany({ where: { code: { startsWith: `${data.prefix}_P` }, notes: { none: {} }, topics: { none: {} } } });
+      if (gone.count) console.log(`removed ${gone.count} empty old subjects`);
     }
     console.log(`${flagDry() ? 'would import' : 'imported'} ${data.subjects.length} subjects, ${topics} topics, ${sections} subtopics${publish ? ' (published)' : ' (drafts: publish from the admin panel or re-run with --publish)'}`);
   } finally { await prisma.$disconnect(); }

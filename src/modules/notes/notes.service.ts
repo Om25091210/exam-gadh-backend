@@ -27,8 +27,8 @@ export class NotesService {
   async library(userId: string) {
     const [subjects, rows, done, paid, freeSections] = await Promise.all([
       this.prisma.subject.findMany({ orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
-      this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; sections: number; chars: number }>>`
-        SELECT "id", "subjectCode", "titleEn", "titleHi", "access", "sort", jsonb_array_length("sections")::int AS sections, length("sections"::text)::int AS chars
+      this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; part: string; blurb: string; sections: number; chars: number }>>`
+        SELECT "id", "subjectCode", "titleEn", "titleHi", "access", "sort", "part", "blurb", jsonb_array_length("sections")::int AS sections, length("sections"::text)::int AS chars
         FROM "Note" WHERE "published" = true ORDER BY "sort", "id"`,
       this.prisma.noteRead.findMany({ where: { userId }, select: { noteId: true } }),
       this.access.hasPaidAccess(userId),
@@ -39,7 +39,7 @@ export class NotesService {
       .map((s) => {
         const topics = rows
           .filter((n) => n.subjectCode === s.code)
-          .map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, sectionCount: n.sections, readMinutes: minutes(n.chars), completed: finished.has(n.id) }));
+          .map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, part: n.part, blurb: n.blurb, sectionCount: n.sections, readMinutes: minutes(n.chars), completed: finished.has(n.id) }));
         return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, topics, completedCount: topics.filter((t) => t.completed).length };
       })
       .filter((s) => s.topics.length > 0);
@@ -84,6 +84,7 @@ export class NotesService {
       subjectNameHi: note.subject.nameHi,
       titleEn: note.titleEn,
       titleHi: note.titleHi,
+      part: note.part,
       access: note.access,
       version: note.version,
       locked: !full,
