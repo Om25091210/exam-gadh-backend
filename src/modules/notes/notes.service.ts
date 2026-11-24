@@ -65,7 +65,11 @@ export class NotesService {
         const mk = async (l?: Lang) => {
           if (!l) return undefined;
           if (locked) return { title: l.title, blocks: [] };
-          return { title: l.title, blocks: await Promise.all(l.blocks.map(async (b) => (b.t === 'img' && b.k ? { ...b, u: await this.storage.presignDownload(`notes/${b.k}`, undefined, IMAGE_LINK_SECONDS) } : b))) };
+          return { title: l.title, blocks: await Promise.all(l.blocks.map(async (b) => {
+            // `x: ''` on pictures and tables keeps older app builds (which render every block's text) from crashing
+            if (b.t === 'img' && b.k) return { x: '', ...b, u: await this.storage.presignDownload(`notes/${b.k}`, undefined, IMAGE_LINK_SECONDS) };
+            return b.t === 'table' ? { x: '', ...b } : b;
+          })) };
         };
         return { anchor: s.anchor, locked, en: await mk(s.en), hi: await mk(s.hi) };
       }),
