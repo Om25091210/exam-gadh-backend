@@ -63,6 +63,42 @@ function contentController(path: string, key: keyof typeof ENTITIES, perms: { re
   return ContentCrudController;
 }
 
+const documentBody = z.object({
+  nameEn: z.string().trim().min(1).max(200),
+  nameHi: z.string().trim().min(1).max(200),
+  examId: z.string().min(2).max(40).nullable().optional(),
+  stage: z.enum(['prelims', 'mains', 'both']),
+  lang: z.enum(['en', 'hi']).nullable().optional(),
+  category: z.enum(['book', 'current_affairs']),
+  sort: z.number().int().min(0).max(100000),
+});
+const publishAll = z.object({ published: z.boolean() });
+
+/** The notes "documents" (books, guides, current-affairs volumes): where each one is shown and in which language. */
+@AdminController('note-documents')
+export class NoteDocumentsController {
+  constructor(private readonly svc: ContentAdminService) {}
+
+  @Get()
+  @RequirePermission('content:read')
+  list() {
+    return this.svc.noteDocuments();
+  }
+
+  @Patch(':code')
+  @RequirePermission('content:write')
+  update(@Req() r: AdminRequest, @Param('code') code: string, @Body(zod(documentBody)) b: z.infer<typeof documentBody>) {
+    return this.svc.updateNoteDocument(actor(r), code, b);
+  }
+
+  @Post(':code/publish')
+  @HttpCode(200)
+  @RequirePermission('content:write')
+  publish(@Req() r: AdminRequest, @Param('code') code: string, @Body(zod(publishAll)) b: z.infer<typeof publishAll>) {
+    return this.svc.publishNoteDocument(actor(r), code, b.published);
+  }
+}
+
 export const CONTENT_CONTROLLERS = [
   contentController('materials', 'materials', { read: 'content:read', write: 'content:write' }),
   contentController('current-affairs', 'current-affairs', { read: 'content:read', write: 'content:write' }),
@@ -71,6 +107,7 @@ export const CONTENT_CONTROLLERS = [
   contentController('faqs', 'faqs', { read: 'content:read', write: 'content:write' }),
   contentController('interview', 'interview', { read: 'content:read', write: 'content:write' }),
   contentController('notes', 'notes', { read: 'content:read', write: 'content:write' }),
+  NoteDocumentsController,
   contentController('canned-replies', 'canned-replies', { read: 'doubts:read', write: 'doubts:answer' }),
   contentController('notification-templates', 'notification-templates', { read: 'content:read', write: 'announcements:write' }),
 ];

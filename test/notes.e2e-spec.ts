@@ -52,4 +52,23 @@ describe('notes reader', () => {
     expect((await http().get('/v1/notes/a').set(h)).body.completed).toBe(false);
     await http().get('/v1/notes/nope').set(h).expect(404);
   });
+
+  it('filters documents by exam, stage and language', async () => {
+    await prisma.exam.upsert({ where: { id: 'cgpsc' }, update: {}, create: { id: 'cgpsc', nameEn: 'CGPSC', nameHi: 'सीजीपीएससी', shortEn: 'CGPSC', shortHi: 'सीजीपीएससी', sort: 1 } });
+    await prisma.subject.update({ where: { code: 'S1' }, data: { examId: 'other' } });
+    await prisma.subject.createMany({ data: [
+      { code: 'D_PRE_EN', nameEn: 'Pre EN', nameHi: 'Pre EN', sort: 2, examId: 'cgpsc', stage: 'prelims', lang: 'en' },
+      { code: 'D_PRE_HI', nameEn: 'Pre HI', nameHi: 'Pre HI', sort: 3, examId: 'cgpsc', stage: 'prelims', lang: 'hi' },
+      { code: 'D_MAINS_HI', nameEn: 'Mains HI', nameHi: 'Mains HI', sort: 4, examId: 'cgpsc', stage: 'mains', lang: 'hi' },
+    ] });
+    for (const code of ['D_PRE_EN', 'D_PRE_HI', 'D_MAINS_HI']) await prisma.note.create({ data: { id: code.toLowerCase(), subjectCode: code, titleEn: code, titleHi: code, published: true, sections: [sec(1)] } });
+    const h = bearer((await login(app, 'filter')).body.accessToken);
+    const codes = async (q: string) => ((await http().get(`/v1/library/notes?${q}`).set(h).expect(200)).body.subjects as Array<{ code: string }>).map((s) => s.code);
+    expect(await codes('lang=hi&exam=cgpsc&stage=prelims')).toEqual(['D_PRE_HI']);
+    expect(await codes('lang=en&exam=cgpsc&stage=prelims')).toEqual(['D_PRE_EN']);
+    expect(await codes('lang=hi&exam=cgpsc&stage=mains')).toEqual(['D_MAINS_HI']);
+    const r = await http().get('/v1/library/notes?lang=hi').set(h).expect(200);
+    expect(r.body).toMatchObject({ exam: 'cgpsc', stage: 'prelims', stages: ['prelims', 'mains'] });
+    expect(r.body.exams.map((e: { id: string }) => e.id)).toEqual(['cgpsc']);
+  });
 });

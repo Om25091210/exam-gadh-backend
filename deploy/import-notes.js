@@ -16,7 +16,7 @@ async function load() {
   return JSON.parse(fs.readFileSync(arg('file'), 'utf8'));
 }
 // the order of the document cards on the Notes home
-const SORT = { CGM: 101, CGH: 102, INE: 103, INH: 104 };
+const SORT = { CGM: 101, CGH: 102, INE: 103, INH: 104 }; // other documents take their order from the converter's --doc-order
 const blurbOf = (n) => {
   const clean = (x) => x.replace(/\[\/?(b|i|k|h|sub|sup)\]/g, '').replace(/\s+/g, ' ').replace(/^(What will (you )?(learn|get)[^?]*\?|इस अध्याय से क्या[^?]*\?)\s*/i, '').trim();
   const blocks = n.sections.slice(0, 2).flatMap((x) => x.blocks).filter((x) => x.t === 'callout' || x.t === 'p');
@@ -36,10 +36,11 @@ const blurbOf = (n) => {
     let topics = 0, sections = 0;
     for (const s of data.subjects) {
       if (!flagDry()) {
+        const meta = { examId: (s.meta && s.meta.exam) || null, stage: (s.meta && s.meta.stage) || 'both', category: (s.meta && s.meta.category) || 'book', lang };
         await prisma.subject.upsert({
           where: { code: s.code },
-          create: { code: s.code, nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order },
-          update: { nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order },
+          create: { code: s.code, nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order, ...meta },
+          update: { nameEn: s.title, nameHi: s.title, sort: SORT[s.code] ?? 100 + s.order, ...meta },
         });
       }
       for (const n of s.notes) {

@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Subject" ADD COLUMN "examId" TEXT,
+ADD COLUMN "stage" TEXT NOT NULL DEFAULT 'both',
+ADD COLUMN "lang" TEXT,
+ADD COLUMN "category" TEXT NOT NULL DEFAULT 'book';

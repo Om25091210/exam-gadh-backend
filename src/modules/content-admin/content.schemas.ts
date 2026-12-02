@@ -89,7 +89,9 @@ export const noteSchema = z
     titleEn: rich(200),
     titleHi: rich(200),
     access: access.default('free'),
-    sections: z.array(section).min(1).max(100),
+    part: z.string().trim().max(200).default(''),
+    sort: z.number().int().min(0).max(100000).default(0),
+    sections: z.array(section).min(1).max(200),
     published: z.boolean().default(false),
   })
   .refine((n) => new Set(n.sections.map((s) => s.anchor)).size === n.sections.length, { path: ['sections'], message: 'section anchors must be unique' });

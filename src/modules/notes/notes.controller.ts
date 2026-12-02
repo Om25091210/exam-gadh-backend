@@ -1,8 +1,12 @@
-import { Controller, Delete, Get, HttpCode, Param, Put, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { z } from 'zod';
+import { zod } from '../../common/zod';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { NotesService } from './notes.service';
+
+const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional() });
 
 @ApiTags('notes')
 @ApiBearerAuth()
@@ -13,8 +17,8 @@ export class NotesController {
 
   /** Subjects -> topics with progress (the notes home). */
   @Get('library/notes')
-  library(@CurrentUser() u: AuthUser) {
-    return this.svc.library(u.id);
+  library(@CurrentUser() u: AuthUser, @Query(zod(libraryQuery)) q: z.infer<typeof libraryQuery>) {
+    return this.svc.library(u.id, q);
   }
 
   /** One topic: clickable index (every subtopic title), the text of the sections the student may read, signed picture links, next topic. */

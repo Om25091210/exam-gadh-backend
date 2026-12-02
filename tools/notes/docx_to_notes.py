@@ -125,6 +125,12 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--prefix', default='N', help='short code used in subject/topic ids, e.g. CGM')
     ap.add_argument('--lang', default='en', choices=['en', 'hi'])
+    ap.add_argument('--subject-code', help='document code (default: --prefix). Several Word files may share one code to form one document')
+    ap.add_argument('--part', default='', help='group label for every chapter of this file (e.g. the month)')
+    ap.add_argument('--sort-base', type=int, default=0, help='chapter numbers start after this (when files share a document)')
+    ap.add_argument('--exam', default=None); ap.add_argument('--stage', default='both', choices=['prelims', 'mains', 'both']); ap.add_argument('--category', default='book', choices=['book', 'current_affairs']); ap.add_argument('--doc-order', type=int, default=1)
+    ap.add_argument('--h1-chapters', action='store_true', help='every Heading 1 starts a topic (for files without "Chapter N" headings)')
+    ap.add_argument('--single-note', default=None, help='the whole file is ONE topic with this title; Heading 1 and Heading 2 both become subtopics')
     ap.add_argument('--title', required=True, help='name of the document as students see it (one card on the Notes home)')
     ap.add_argument('--max-width', type=int, default=1200)
     a = ap.parse_args()
@@ -136,8 +142,8 @@ def main():
     root = etree.fromstring(z.read('word/document.xml'))
     body = root.find(W + 'body')
 
-    subjects, cur_subj, cur_note, cur_sec, cur_part = [], None, None, None, ''
-    subjects.append({'code': a.prefix.upper(), 'order': 1, 'title': a.title, 'notes': []})
+    subjects, cur_subj, cur_note, cur_sec, cur_part = [], None, None, None, a.part
+    subjects.append({'code': (a.subject_code or a.prefix).upper(), 'order': a.doc_order, 'title': a.title, 'meta': {'exam': a.exam, 'stage': a.stage, 'category': a.category}, 'notes': []})
     cur_subj = subjects[0]
     pending_images = {}  # media path -> hash name
     stats = {'tables': 0, 'callouts': 0, 'images': 0, 'paragraphs': 0, 'bullets': 0, 'skipped_empty': 0}
@@ -173,17 +179,30 @@ def main():
 
     def new_note(title):
         nonlocal cur_note, cur_sec
-        n = len(sum((s['notes'] for s in subjects), [])) + 1
+        n = len(sum((s['notes'] for s in subjects), [])) + 1 + a.sort_base
         cur_note = {'id': f'{a.prefix.lower()}-c{n}', 'order': n, 'part': cur_part, 'title': title, 'sections': []}
         cur_sec = None
         cur_subj['notes'].append(cur_note)
 
-    started = False
+    started = bool(a.h1_chapters or a.single_note)
+    if a.single_note:
+        new_note(a.single_note)
     for el in body:
         tag = el.tag.replace(W, '')
         if tag == 'p':
             st = style_of(el)
             text = plain(el)
+            if st == 'Title':
+                continue
+            if a.single_note and st in ('Heading1', 'Heading2'):
+                if text:
+                    cur_sec = {'anchor': f's{len(cur_note["sections"]) + 1}', 'title': text, 'blocks': []}
+                    cur_note['sections'].append(cur_sec)
+                continue
+            if a.h1_chapters and st == 'Heading1':
+                if text:
+                    new_note(text)
+                continue
             if st == 'Heading1':
                 t = text
                 if re.match(r'^(Part|खंड|खण्ड)\s*[-–]?\s*\d+', t, re.I):
@@ -201,7 +220,7 @@ def main():
                 cur_sec = {'anchor': f's{len(cur_note["sections"]) + 1}', 'title': text, 'blocks': []}
                 cur_note['sections'].append(cur_sec)
                 continue
-            if st in ('Heading3', 'Heading4'):
+            if st in ('Heading3', 'Heading4', 'Heading5'):
                 if text:
                     add({'t': 'h3' if st == 'Heading3' else 'h4', 'x': runs_to_markup(el, strip_color=True).strip()})
                 continue

@@ -78,8 +78,38 @@ export class ContentAdminService {
     const where: Record<string, unknown> = {};
     for (const f of e.filters) if (q[f] !== undefined && q[f] !== '') where[f] = f === 'published' ? q[f] === 'true' : q[f];
     if (q.q) where.OR = e.search.map((f) => ({ [f]: { contains: String(q.q), mode: 'insensitive' } }));
-    const [total, rows] = await Promise.all([this.d(e).count({ where }), this.d(e).findMany({ where, orderBy: [...e.orderBy, { [e.idField]: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize })]);
+    // a note's body can be megabytes: the list never carries it
+    const omit = e.delegate === 'note' ? { sections: true } : undefined;
+    const [total, rows] = await Promise.all([this.d(e).count({ where }), this.d(e).findMany({ where, ...(omit ? { omit } : {}), orderBy: [...e.orderBy, { [e.idField]: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize })]);
     return { page: q.page, pageSize: q.pageSize, total, items: rows.map((r) => ({ ...r, ...(e.publishVia ? { state: this.state(e, r, now) } : {}) })) };
+  }
+
+  /** Documents with their chapter counts (no bodies). */
+  async noteDocuments() {
+    const [subjects, counts] = await Promise.all([
+      this.prisma.subject.findMany({ where: { notes: { some: {} } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
+      this.prisma.note.groupBy({ by: ['subjectCode', 'published'], _count: { _all: true } }),
+    ]);
+    return subjects.map((s) => {
+      const c = counts.filter((x) => x.subjectCode === s.code);
+      const published = c.find((x) => x.published)?._count._all ?? 0;
+      const draft = c.find((x) => !x.published)?._count._all ?? 0;
+      return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, examId: s.examId, stage: s.stage, lang: s.lang, category: s.category, sort: s.sort, published, draft };
+    });
+  }
+
+  async updateNoteDocument(a: { admin: { id: string }; ip?: string }, code: string, b: { nameEn: string; nameHi: string; examId?: string | null; stage: string; lang?: string | null; category: string; sort: number }) {
+    if (!(await this.prisma.subject.findUnique({ where: { code } }))) throw notFound('Document');
+    if (b.examId && !(await this.prisma.exam.findUnique({ where: { id: b.examId } }))) throw badRequest('UNKNOWN_EXAM', 'Exam does not exist');
+    const s = await this.prisma.subject.update({ where: { code }, data: { nameEn: b.nameEn, nameHi: b.nameHi, examId: b.examId ?? null, stage: b.stage, lang: b.lang ?? null, category: b.category, sort: b.sort } });
+    await this.audit.log({ actorType: 'admin', actor: a.admin.id, action: 'note_document.updated', targetType: 'note_document', target: code, after: b, ip: a.ip });
+    return s;
+  }
+
+  async publishNoteDocument(a: { admin: { id: string }; ip?: string }, code: string, published: boolean) {
+    const r = await this.prisma.note.updateMany({ where: { subjectCode: code }, data: { published } });
+    await this.audit.log({ actorType: 'admin', actor: a.admin.id, action: published ? 'note_document.published' : 'note_document.unpublished', targetType: 'note_document', target: code, meta: { notes: r.count }, ip: a.ip });
+    return { notes: r.count, published };
   }
 
   async get(e: EntityConfig, id: string) {

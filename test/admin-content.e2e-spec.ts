@@ -142,6 +142,24 @@ describe('admin: study content', () => {
       const s = await prisma.note.findUniqueOrThrow({ where: { id: 'polity' } });
       expect(s.published).toBe(true);
     });
+
+    it('notes: rich blocks (tables, pictures, callouts), the slim list, and document placement', async () => {
+      const { editor, admin } = await team();
+      const rich = { id: 'rich1', subjectCode: 'S1', titleEn: 'Rich', titleHi: 'Rich', part: 'Part A', sort: 3, sections: [{ anchor: 's1', en: { title: '1.1 Intro', blocks: [{ t: 'h3', x: 'Sub' }, { t: 'li', x: 'Deep', l: 1 }, { t: 'callout', x: '[k]Key[/k] fact\nsecond line' }, { t: 'table', head: ['A', 'B'], rows: [['1', ''], ['3', '4']] }, { t: 'img', k: 'img/0123456789abcdef.webp', a: '', w: 100, h: 50 }] } }] };
+      await http().post('/v1/admin/notes').set(editor.headers).send(rich).expect(201);
+      await http().post('/v1/admin/notes').set(editor.headers).send({ ...rich, id: 'rich2', sections: [{ anchor: 's1', en: { title: 'x', blocks: [{ t: 'img', k: '../../etc/passwd' }] } }] }).expect(400);
+      const list = (await http().get('/v1/admin/notes').set(editor.headers).expect(200)).body;
+      expect(list.items[0].sections).toBeUndefined();
+      expect(list.items[0].part).toBe('Part A');
+      const docs = (await http().get('/v1/admin/note-documents').set(editor.headers).expect(200)).body;
+      expect(docs[0]).toMatchObject({ code: 'S1', published: 0, draft: 1, stage: 'both', category: 'book' });
+      const body = { nameEn: 'History book', nameHi: 'इतिहास', examId: null, stage: 'mains', lang: 'hi', category: 'book', sort: 5 };
+      await http().patch('/v1/admin/note-documents/S1').set(editor.headers).send(body).expect(200);
+      await http().patch('/v1/admin/note-documents/S1').set(editor.headers).send({ ...body, examId: 'nope' }).expect(400);
+      await http().post('/v1/admin/note-documents/S1/publish').set(admin.headers).send({ published: true }).expect(200);
+      expect(await prisma.note.count({ where: { subjectCode: 'S1', published: true } })).toBe(1);
+      expect((await prisma.subject.findUniqueOrThrow({ where: { code: 'S1' } })).stage).toBe('mains');
+    });
   });
 
   describe('permissions', () => {

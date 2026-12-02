@@ -259,6 +259,11 @@ model Subject {
   nameEn String
   nameHi String
   sort   Int    @default(0)
+  /// Notes documents only: which exam and stage a document belongs to, its language and its kind (null/"both" = shown everywhere)
+  examId   String?
+  stage    String  @default("both") // prelims | mains | both
+  lang     String? // en | hi
+  category String  @default("book") // book | current_affairs
 
   topics Topic[]
   notes  Note[]

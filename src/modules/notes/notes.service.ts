@@ -23,27 +23,41 @@ export class NotesService {
     private readonly storage: StorageService,
   ) {}
 
-  /** Subjects -> topics with the student's progress. No note bodies are read: sizes come from the database. */
-  async library(userId: string) {
-    const [subjects, rows, done, paid, freeSections] = await Promise.all([
-      this.prisma.subject.findMany({ orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
+  /**
+   * Documents ("subjects") -> chapters with the student's progress, filtered by exam, stage and language.
+   * A document with no exam shows under every exam; stage "both" shows under prelims and mains; no language shows in both languages.
+   * No note bodies are read: sizes come from the database.
+   */
+  async library(userId: string, f: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains' }) {
+    const [subjects, rows, done, paid, freeSections, examRows] = await Promise.all([
+      this.prisma.subject.findMany({ where: { notes: { some: { published: true } } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
       this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; part: string; blurb: string; sections: number; chars: number }>>`
         SELECT "id", "subjectCode", "titleEn", "titleHi", "access", "sort", "part", "blurb", jsonb_array_length("sections")::int AS sections, length("sections"::text)::int AS chars
         FROM "Note" WHERE "published" = true ORDER BY "sort", "id"`,
       this.prisma.noteRead.findMany({ where: { userId }, select: { noteId: true } }),
       this.access.hasPaidAccess(userId),
       this.settings.get('notes.freeSections'),
+      this.prisma.exam.findMany({ where: { active: true }, orderBy: { sort: 'asc' }, select: { id: true, shortEn: true, shortHi: true } }),
     ]);
+    const inLang = subjects.filter((s) => !f.lang || !s.lang || s.lang === f.lang);
+    const examIds = new Set(inLang.map((s) => s.examId).filter(Boolean) as string[]);
+    const exams = examRows.filter((e) => examIds.has(e.id));
+    const exam = f.exam && exams.some((e) => e.id === f.exam) ? f.exam : exams[0]?.id;
+    const ofExam = inLang.filter((s) => !s.examId || s.examId === exam);
+    const stages = (['prelims', 'mains'] as const).filter((st) => ofExam.some((s) => s.stage === 'both' || s.stage === st));
+    const stage = f.stage && stages.includes(f.stage) ? f.stage : stages[0];
     const finished = new Set(done.map((d) => d.noteId));
-    const out = subjects
+    const out = ofExam
+      .filter((s) => s.stage === 'both' || s.stage === stage)
+      .sort((x, y) => (x.category === y.category ? 0 : x.category === 'book' ? -1 : 1))
       .map((s) => {
         const topics = rows
           .filter((n) => n.subjectCode === s.code)
           .map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, part: n.part, blurb: n.blurb, sectionCount: n.sections, readMinutes: minutes(n.chars), completed: finished.has(n.id) }));
-        return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, topics, completedCount: topics.filter((t) => t.completed).length };
+        return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, category: s.category, lang: s.lang, topics, completedCount: topics.filter((t) => t.completed).length };
       })
       .filter((s) => s.topics.length > 0);
-    return { subjects: out, premium: paid, freeSections };
+    return { exams, exam: exam ?? null, stages, stage: stage ?? null, subjects: out, premium: paid, freeSections };
   }
 
   async get(userId: string, id: string) {
