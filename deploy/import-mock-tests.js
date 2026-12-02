@@ -31,7 +31,14 @@ const pad = (n) => String(n).padStart(3, '0');
   const limit = Number(arg('limit') ?? 1e9);
   const prisma = new PrismaClient();
   try {
-    const paper = await prisma.examPaper.findUniqueOrThrow({ where: { id: data.paper } });
+    // the exam is found by id (--exam-id) or by its short name CGPSC; the paper is created from the standard CGPSC prelims pattern when missing
+    const exam = arg('exam-id') ? await prisma.exam.findUniqueOrThrow({ where: { id: arg('exam-id') } }) : (await prisma.exam.findFirst({ where: { shortEn: 'CGPSC' } })) ?? (await prisma.exam.findUniqueOrThrow({ where: { id: 'cgpsc' } }));
+    const csat = data.paper === 'cgpsc_pre_csat';
+    const paper = await prisma.examPaper.upsert({
+      where: { id: data.paper },
+      update: {},
+      create: { id: data.paper, examId: exam.id, code: csat ? 'PRE_CSAT' : 'PRE_GS', nameEn: csat ? 'Prelims Paper II: Aptitude Test (CSAT)' : 'Prelims Paper I: General Studies', nameHi: csat ? 'प्रारंभिक प्रश्नपत्र II: योग्यता परीक्षण (CSAT)' : 'प्रारंभिक प्रश्नपत्र I: सामान्य अध्ययन', questionCount: 100, totalMarks: 200, durationMin: 120, qualifyingPct: csat ? 33 : null, qualifyingPctReserved: csat ? 23 : null, countsTowardMerit: !csat, correctMarks: 2, negativeFraction: 1 / 3, sort: csat ? 1 : 0 },
+    });
     // taxonomy: one subject per paper, a topic and subtopic for every name used in the sheets
     await prisma.subject.upsert({ where: { code: P.code }, create: { code: P.code, nameEn: P.subjectEn, nameHi: P.subjectHi, sort: P.sort }, update: { nameEn: P.subjectEn, nameHi: P.subjectHi } });
     for (const [i, t] of data.topics.entries()) await prisma.topic.upsert({ where: { code: t.code }, create: { code: t.code, subjectCode: P.code, nameEn: t.en, nameHi: t.hi, sort: i }, update: { nameEn: t.en, nameHi: t.hi } });
