@@ -43,7 +43,7 @@ export class TestsAdminService {
     const durationMin = c.durationMin ?? paper?.durationMin;
     if (!durationMin) throw badRequest('DURATION_REQUIRED', 'Pick a paper or give durationMin');
     return this.prisma.$transaction(async (tx) => {
-      const test = await tx.test.create({ data: { examId: input.examId, paperId: paper?.id, titleEn: input.titleEn, titleHi: input.titleHi, kind: input.kind, mode: input.mode, access: input.access, subjectCode: input.subjectCode, topicCode: input.topicCode, pyqYear: input.pyqYear, createdById: a.admin.id } });
+      const test = await tx.test.create({ data: { examId: input.examId, paperId: paper?.id, titleEn: input.titleEn, titleHi: input.titleHi, kind: input.kind, mode: input.mode, access: input.access, subjectCode: input.subjectCode, topicCode: input.topicCode, pyqYear: input.pyqYear, area: input.area ?? undefined, sort: input.sort ?? 0, createdById: a.admin.id } });
       const v = await tx.testVersion.create({
         data: {
           testId: test.id,
@@ -74,18 +74,19 @@ export class TestsAdminService {
       ownerUserId: null, // students' personal practice sets are not part of the admin catalog
       examId: q.examId,
       kind: q.kind,
+      area: q.area,
       ...(q.q ? { OR: [{ titleEn: { contains: q.q, mode: 'insensitive' } }, { titleHi: { contains: q.q, mode: 'insensitive' } }] } : {}),
       ...(q.state === 'archived' ? { archived: true } : q.state === 'published' ? { archived: false, publishedVersionId: { not: null } } : q.state === 'draft' ? { archived: false, publishedVersionId: null } : {}),
     };
     const [total, tests] = await Promise.all([
       this.prisma.test.count({ where }),
-      this.prisma.test.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { versions: { orderBy: { version: 'desc' }, take: 1, select: { id: true, version: true, status: true, questionCount: true, startsAt: true } }, _count: { select: { versions: true } } } }),
+      this.prisma.test.findMany({ where, orderBy: q.area ? [{ sort: 'asc' }, { createdAt: 'asc' }] : [{ createdAt: 'desc' }, { id: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { versions: { orderBy: { version: 'desc' }, take: 1, select: { id: true, version: true, status: true, questionCount: true, startsAt: true } }, _count: { select: { versions: true } } } }),
     ]);
     return {
       page: q.page,
       pageSize: q.pageSize,
       total,
-      items: tests.map((t) => ({ id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, examId: t.examId, kind: t.kind, mode: t.mode, access: t.access, archived: t.archived, published: !!t.publishedVersionId, latestVersion: t.versions[0] ?? null, versionCount: t._count.versions, createdAt: t.createdAt })),
+      items: tests.map((t) => ({ id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, examId: t.examId, kind: t.kind, area: t.area, sort: t.sort, topicCode: t.topicCode, mode: t.mode, access: t.access, archived: t.archived, published: !!t.publishedVersionId, latestVersion: t.versions[0] ?? null, versionCount: t._count.versions, createdAt: t.createdAt })),
     };
   }
 

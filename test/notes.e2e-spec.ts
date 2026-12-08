@@ -71,4 +71,35 @@ describe('notes reader', () => {
     expect(r.body).toMatchObject({ exam: 'cgpsc', stage: 'prelims', stages: ['prelims', 'mains'] });
     expect(r.body.exams.map((e: { id: string }) => e.id)).toEqual(['cgpsc']);
   });
+
+  it('keeps current affairs out of the notes library and serves them from their own section by region, language and month', async () => {
+    const h = bearer((await login(app, 'ca')).body.accessToken);
+    const mk = async (code: string, lang: 'en' | 'hi', name: string) => {
+      await prisma.subject.create({ data: { code, nameEn: name, nameHi: name, lang, category: 'current_affairs', sort: 50 } });
+      await prisma.note.create({ data: { id: `${code}-t`, subjectCode: code, titleEn: 'Polity', titleHi: 'राजनीति', part: lang === 'en' ? 'Topic-wise' : 'विषयवार', access: 'free', published: true, sort: 1, sections: [sec(1)] } });
+      for (const m of [1, 2]) await prisma.note.create({ data: { id: `${code}-m${m}`, subjectCode: code, titleEn: `Month ${m}`, titleHi: `माह ${m}`, part: lang === 'en' ? 'Monthly' : 'मासिक', access: 'free', published: true, sort: 100 + m, sections: [sec(1)] } });
+    };
+    await mk('CACGEN', 'en', 'Chhattisgarh Current Affairs');
+    await mk('CAINDIAEN', 'en', 'India Current Affairs');
+    await mk('CACGHI', 'hi', 'छत्तीसगढ़ समसामयिकी');
+    const lib = await http().get('/v1/library/notes').set(h).expect(200);
+    expect(lib.body.subjects.map((x: { code: string }) => x.code)).toEqual(['S1']);
+    const ca = (await http().get('/v1/library/ca?lang=en').set(h).expect(200)).body;
+    expect(ca.regions.map((r: { region: string; code: string }) => [r.region, r.code])).toEqual([['CG', 'CACGEN'], ['NAT', 'CAINDIAEN']]);
+    expect(ca.regions[0].topics).toHaveLength(1);
+    expect(ca.regions[0].months.map((m: { month: number }) => m.month)).toEqual([1, 2]);
+    const hi = (await http().get('/v1/library/ca?lang=hi').set(h).expect(200)).body;
+    expect(hi.regions.map((r: { code: string }) => r.code)).toEqual(['CACGHI']);
+  });
+
+  it('groups notes documents by syllabus area', async () => {
+    const h = bearer((await login(app, 'area')).body.accessToken);
+    await prisma.subject.update({ where: { code: 'S1' }, data: { area: 'indian_gs' } });
+    await prisma.subject.create({ data: { code: 'S2', nameEn: 'Maths', nameHi: 'गणित', area: 'maths', sort: 2 } });
+    await prisma.note.create({ data: { id: 'm', subjectCode: 'S2', titleEn: 'Ratio', titleHi: 'अनुपात', access: 'free', published: true, sort: 9, sections: [sec(1)] } });
+    const all = (await http().get('/v1/library/notes').set(h).expect(200)).body;
+    expect(all.areas).toEqual([{ area: 'indian_gs', count: 1 }, { area: 'maths', count: 1 }]);
+    const only = (await http().get('/v1/library/notes?area=maths').set(h).expect(200)).body;
+    expect(only.subjects.map((x: { code: string }) => x.code)).toEqual(['S2']);
+  });
 });

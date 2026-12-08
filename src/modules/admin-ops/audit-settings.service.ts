@@ -26,6 +26,8 @@ export const SETTING_SCHEMAS: Record<SettingKey, z.ZodType> = {
   'attempt.lockStaleSec': z.number().int().min(10).max(600),
   'content.requireBothLanguages': z.boolean(),
   'notes.freeSections': z.number().int().min(0).max(50),
+  'mistakes.freeVisible': z.number().int().min(0).max(100),
+  'mistakes.minForRevision': z.number().int().min(3).max(100),
   'doubts.dailyQuota': z.number().int().min(1).max(50),
   'doubts.freeMonthly': z.number().int().min(0).max(100),
   'doubts.slaHours': z.number().int().min(1).max(240),

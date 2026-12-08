@@ -6,7 +6,8 @@ import { CurrentUser } from '../../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { NotesService } from './notes.service';
 
-const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional() });
+const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional(), area: z.string().max(20).optional() });
+const caQuery = z.object({ lang: z.enum(['en', 'hi']).optional() });
 
 @ApiTags('notes')
 @ApiBearerAuth()
@@ -19,6 +20,12 @@ export class NotesController {
   @Get('library/notes')
   library(@CurrentUser() u: AuthUser, @Query(zod(libraryQuery)) q: z.infer<typeof libraryQuery>) {
     return this.svc.library(u.id, q);
+  }
+
+  /** The current-affairs section: Chhattisgarh and India, each with topic-wise notes and one note per month. */
+  @Get('library/ca')
+  compilations(@CurrentUser() u: AuthUser, @Query(zod(caQuery)) q: z.infer<typeof caQuery>) {
+    return this.svc.compilations(u.id, q);
   }
 
   /** One topic: clickable index (every subtopic title), the text of the sections the student may read, signed picture links, next topic. */

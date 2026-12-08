@@ -141,6 +141,7 @@ model User {
 
   @@index([status])
   @@index([createdAt])
+  mistakes          UserMistake[]
 }
 
 model Session {
@@ -264,6 +265,8 @@ model Subject {
   stage    String  @default("both") // prelims | mains | both
   lang     String? // en | hi
   category String  @default("book") // book | current_affairs
+  /// Which part of the syllabus: indian_gs | cg_gs | maths | reasoning | language (null = not grouped)
+  area     String?
 
   topics Topic[]
   notes  Note[]
@@ -288,6 +291,8 @@ model Topic {
   nameHi      String
   sort        Int    @default(0)
   weight      Float  @default(1)
+  /// indian_gs | cg_gs | maths | reasoning | language: groups topic-wise tests under the subject-wise section
+  area        String?
 
   subject   Subject    @relation(fields: [subjectCode], references: [code])
   subtopics Subtopic[]
@@ -556,6 +561,10 @@ model Test {
   subjectCode        String?
   topicCode          String?
   pyqYear            Int?
+  /// Subject-wise tests: indian_gs | cg_gs | maths | reasoning | language
+  area               String?
+  /// Order inside a list (paper number, set number)
+  sort               Int         @default(0)
   archived           Boolean     @default(false)
   // The version students currently see; set when a version is published.
   publishedVersionId String?     @unique @db.Uuid
@@ -571,6 +580,7 @@ model Test {
 
   @@index([examId, kind, archived])
   @@index([ownerUserId])
+  @@index([area, kind, sort])
 }
 
 // Everything that affects scoring or what a student sees is frozen when a version is published.
@@ -1045,6 +1055,8 @@ model Battle {
   mode        String
   topicCode   String?
   questionIds String[]
+  /// difficulty tier the questions were picked for (0 easy .. 4 hard)
+  tier        Int          @default(0)
   roundMs     Int
   startedAt   DateTime     @default(now())
   finishedAt  DateTime?
@@ -1086,6 +1098,10 @@ model BattleRating {
   losses     Int      @default(0)
   draws      Int      @default(0)
   bestStreak Int      @default(0)
+  /// adaptive difficulty: 0 easy, 1 easy+medium, 2 medium, 3 medium+hard, 4 hard
+  tier       Int      @default(0)
+  /// [{ c: correct, t: total }] of the latest battles at the current tier
+  tierStats  Json     @default("[]")
   updatedAt  DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1104,4 +1120,25 @@ model DailyChest {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+}
+
+/// Every question a student has got wrong (tests, practice, battles): the "mistake notebook". One row per student and question.
+model UserMistake {
+  userId       String    @db.Uuid
+  questionId   String    @db.Uuid
+  topicCode    String?
+  /// test | battle
+  lastSource   String    @default("test")
+  wrongCount   Int       @default(1)
+  firstWrongAt DateTime  @default(now())
+  lastWrongAt  DateTime  @default(now())
+  /// set when the student later answers it correctly; cleared when they get it wrong again
+  masteredAt   DateTime?
+  /// answer keys of a mistake from a test with a delayed result stay hidden until then
+  visibleAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@index([userId, masteredAt, lastWrongAt])
 }

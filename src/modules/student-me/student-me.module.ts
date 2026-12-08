@@ -6,6 +6,7 @@ import { AnalyticsService } from './analytics.service';
 import { HomeService } from './home.service';
 import { MeController } from './me.controller';
 import { MeService } from './me.service';
+import { MistakesService } from './mistakes.service';
 
-@Module({ imports: [StudentContentModule, AuthModule], controllers: [MeController], providers: [HomeService, AnalyticsService, MeService, AccountService] })
+@Module({ imports: [StudentContentModule, AuthModule], controllers: [MeController], providers: [HomeService, AnalyticsService, MeService, AccountService, MistakesService] })
 export class StudentMeModule {}

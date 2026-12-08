@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { FinalizedBy, Prisma } from '@prisma/client';
 import { Clock } from '../../common/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { logAnswers } from '../student-me/mistake-log';
 import { scoreAttempt } from './scoring';
 import { snapshotOf, VersionLoader } from './version-loader';
 
@@ -89,6 +90,14 @@ export class AttemptFinalizer implements OnApplicationBootstrap, OnModuleDestroy
           update: { attempted: { increment: t.attempted }, correct: { increment: t.correct }, timeSec: { increment: t.timeSec } },
         });
       }
+      // the mistake notebook: wrong answers are collected, a later correct answer marks them mastered
+      const outcomes = attempt.questionOrder.flatMap((tvqId) => {
+        const q = byId.get(tvqId)!;
+        const sel = attempt.answers.find((a) => a.tvqId === tvqId)?.selected;
+        if (sel === null || sel === undefined) return [];
+        return [{ questionId: q.questionId, topicCode: snapshotOf(q).topicCode ?? null, correct: sel === snapshotOf(q).answer }];
+      });
+      await logAnswers(tx, attempt.userId, 'test', outcomes, submittedAt, v.resultReleaseAt && v.resultReleaseAt > submittedAt ? v.resultReleaseAt : null);
       return true;
     });
   }

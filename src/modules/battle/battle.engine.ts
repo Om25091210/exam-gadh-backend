@@ -3,7 +3,7 @@ import type { Server } from 'socket.io';
 import { publicQuestionView } from '../questions/question.schemas';
 import { randomBotName } from './battle.names';
 import { BattleService, BattleQuestion } from './battle.service';
-import { matchWindow, outcomeOf, rewardPoints, roundPoints } from './battle.rules';
+import { botAccuracy, matchWindow, outcomeOf, rewardPoints, roundPoints, sharedTier } from './battle.rules';
 
 interface AnswerRec {
   i: number;
@@ -26,7 +26,7 @@ interface Pl {
   bestStreak: number;
   answers: AnswerRec[];
   missedRun: number;
-  /** practice partner only: chance of a correct answer, 0.70 to 0.80 */
+  /** practice partner only: chance of a correct answer, set by the difficulty tier */
   accuracy: number;
 }
 type Phase = 'countdown' | 'question' | 'reveal' | 'done';
@@ -34,6 +34,7 @@ interface Room {
   id: string;
   mode: 'human' | 'bot';
   topicCode: string | null;
+  tier: number;
   roundMs: number;
   questions: BattleQuestion[];
   players: [Pl, Pl];
@@ -49,6 +50,7 @@ interface Waiting {
   name: string;
   socketId: string;
   rating: number;
+  tier: number;
   topicCode: string | null;
   since: number;
 }
@@ -110,9 +112,13 @@ export class BattleEngine implements OnModuleDestroy {
       return { status: 'resumed' as const };
     }
     const q = await this.svc.quota(userId);
-    if (!q.canPlay) throw new BattleError('BATTLE_LIMIT', 'Free battles are over. Get a plan to keep playing.', { used: q.used, limit: q.limit });
-    const rating = (await this.svc.rating(userId)).points;
-    this.queue.set(userId, { userId, name, socketId, rating, topicCode, since: Date.now() });
+    if (!q.canPlay) {
+      // a free student is offered the plan; a paid student has simply used today's five
+      if (q.blocked === 'daily_cap') throw new BattleError('BATTLE_DAILY_CAP', "Today's battles are done. Come back tomorrow.", { used: q.used, limit: q.limit, resetsAt: q.resetsAt });
+      throw new BattleError('BATTLE_LIMIT', "You have used today's free battle. Get a plan for more.", { used: q.used, limit: q.limit, resetsAt: q.resetsAt });
+    }
+    const r = await this.svc.rating(userId);
+    this.queue.set(userId, { userId, name, socketId, rating: r.points, tier: r.tier, topicCode, since: Date.now() });
     return { status: 'queued' as const, botAfterMs: this.svc.config.botAfterMs };
   }
 
@@ -150,18 +156,19 @@ export class BattleEngine implements OnModuleDestroy {
     const cfg = this.svc.config;
     const topic = who[0].topicCode;
     try {
-      const questions = await this.svc.pickQuestions(topic);
+      const tier = mode === 'human' ? sharedTier(who[0].tier, who[1].tier) : who[0].tier;
+      const questions = await this.svc.pickQuestions(topic, tier, who.map((w) => w.userId));
       if (!questions) throw new BattleError('BATTLE_UNAVAILABLE', 'Not enough questions for a battle yet');
       const botName = randomBotName(who[0].name);
       const specs = mode === 'human' ? who.map((w) => ({ userId: w.userId as string | null, isBot: false, displayName: shortName(w.name) })) : [{ userId: who[0].userId as string | null, isBot: false, displayName: shortName(who[0].name) }, { userId: null, isBot: true, displayName: botName }];
-      const battle = await this.svc.createBattle({ mode, topicCode: topic, questionIds: questions.map((q) => q.id), roundMs: cfg.roundMs, players: specs });
+      const battle = await this.svc.createBattle({ mode, topicCode: topic, tier, questionIds: questions.map((q) => q.id), roundMs: cfg.roundMs, players: specs });
       // the database does not promise row order: match each row to its student (or to the bot) explicitly
       const mk = (spec: { userId: string | null; isBot: boolean }): Pl => {
         const row = battle.players.find((r) => (spec.isBot ? r.isBot : r.userId === spec.userId))!;
         const w = spec.isBot ? undefined : who.find((x) => x.userId === spec.userId);
-        return { userId: row.userId, rowId: row.id, name: row.displayName, isBot: row.isBot, rating: w?.rating ?? who[0].rating, socketId: w?.socketId ?? null, score: 0, correct: 0, totalMs: 0, streak: 0, bestStreak: 0, answers: [], missedRun: 0, accuracy: row.isBot ? 0.7 + Math.random() * 0.1 : 0 };
+        return { userId: row.userId, rowId: row.id, name: row.displayName, isBot: row.isBot, rating: w?.rating ?? who[0].rating, socketId: w?.socketId ?? null, score: 0, correct: 0, totalMs: 0, streak: 0, bestStreak: 0, answers: [], missedRun: 0, accuracy: row.isBot ? botAccuracy(tier) + (Math.random() - 0.5) * 0.06 : 0 };
       };
-      const room: Room = { id: battle.id, mode, topicCode: topic, roundMs: cfg.roundMs, questions, players: [mk(specs[0]), mk(specs[1])], index: 0, phase: 'countdown', roundStart: 0, cur: [null, null], timer: null, botTimer: null };
+      const room: Room = { id: battle.id, mode, topicCode: topic, tier, roundMs: cfg.roundMs, questions, players: [mk(specs[0]), mk(specs[1])], index: 0, phase: 'countdown', roundStart: 0, cur: [null, null], timer: null, botTimer: null };
       this.rooms.set(room.id, room);
       for (const p of room.players) if (p.userId) this.roomOf.set(p.userId, room.id);
       for (let i = 0; i < 2; i++) this.emit(room.players[i], 'battle:matched', this.matchedPayload(room, i));
@@ -179,6 +186,7 @@ export class BattleEngine implements OnModuleDestroy {
     return {
       battleId: r.id,
       total: r.questions.length,
+      tier: r.tier,
       roundMs: r.roundMs,
       countdownMs: this.svc.config.countdownMs,
       you: { name: you.name, rating: you.rating },
@@ -306,7 +314,7 @@ export class BattleEngine implements OnModuleDestroy {
         battleId: r.id,
         result: results[i],
         forfeit: forfeitIdx !== null,
-        you: { score: me.score, correct: me.correct, pointsDelta: me.pointsDelta, rating: rating ? rating.points : null, freeLeft: rating ? rating.freeLeft : null },
+        you: { score: me.score, correct: me.correct, pointsDelta: me.pointsDelta, rating: rating ? rating.points : null, left: rating ? rating.left : null, level: rating ? rating.level : null },
         opponent: { name: r.players[1 - i].name, isBot: r.players[1 - i].isBot, score: done[1 - i].score, correct: done[1 - i].correct },
       });
     }

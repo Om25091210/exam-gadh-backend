@@ -13,6 +13,12 @@ export interface CatalogFilter {
   access?: 'free' | 'paid';
   seriesId?: string;
   pyqYear?: number;
+  /** subject-wise tests: indian_gs | cg_gs | maths | reasoning | language */
+  area?: string;
+  /** several kinds at once (comma separated in the URL) */
+  kinds?: TestKind[];
+  /** "sort" = paper / set number order; default is newest first */
+  order?: 'sort' | 'new';
   page: number;
   pageSize: number;
 }
@@ -31,7 +37,8 @@ export class TestsCatalogService {
       ownerUserId: null, // personal practice sets never show in the public catalog
       publishedVersionId: { not: null },
       examId: f.examId,
-      kind: f.kind,
+      kind: f.kinds?.length ? { in: f.kinds } : f.kind,
+      area: f.area,
       subjectCode: f.subjectCode,
       topicCode: f.topicCode,
       access: f.access,
@@ -40,7 +47,7 @@ export class TestsCatalogService {
     };
     const [total, tests, paid] = await Promise.all([
       this.prisma.test.count({ where }),
-      this.prisma.test.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (f.page - 1) * f.pageSize, take: f.pageSize }),
+      this.prisma.test.findMany({ where, orderBy: f.order === 'sort' ? [{ sort: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'asc' }], skip: (f.page - 1) * f.pageSize, take: f.pageSize }),
       this.access.hasPaidAccess(userId),
     ]);
     const versionIds = tests.map((t) => t.publishedVersionId!).filter(Boolean);
@@ -78,6 +85,8 @@ export class TestsCatalogService {
           subjectCode: t.subjectCode,
           topicCode: t.topicCode,
           pyqYear: t.pyqYear,
+          area: t.area,
+          sort: t.sort,
           durationMin: v.durationMin,
           questionCount: v.questionCount,
           maxScore: v.maxScore,
@@ -91,6 +100,57 @@ export class TestsCatalogService {
         };
       }),
     };
+  }
+
+  /** Public catalog filter shared by the hub counts. */
+  private publicWhere(examId?: string): Prisma.TestWhereInput {
+    return { archived: false, ownerUserId: null, publishedVersionId: { not: null }, ...(examId ? { examId } : {}) };
+  }
+
+  /** The Test tab's map: how many tests sit in each box (full-length, subject-wise, live, exam special), and how many the student has tried. */
+  async hub(userId: string, examId?: string) {
+    const base = this.publicWhere(examId);
+    const now = this.clock.now();
+    const [groups, tried, live] = await Promise.all([
+      this.prisma.test.groupBy({ by: ['kind', 'area', 'access'], where: base, _count: { _all: true } }),
+      this.prisma.$queryRaw<Array<{ kind: string; area: string | null; n: bigint }>>`
+        SELECT t.kind::text AS kind, t.area, count(DISTINCT t.id) AS n
+        FROM "Attempt" a JOIN "TestVersion" v ON v.id = a."testVersionId" JOIN "Test" t ON t.id = v."testId"
+        WHERE a."userId" = ${userId}::uuid AND a.status <> 'in_progress' AND t."ownerUserId" IS NULL AND t.archived = false
+        GROUP BY t.kind, t.area`,
+      this.prisma.test.findMany({ where: { ...base, mode: 'live' }, select: { publishedVersionId: true } }),
+    ]);
+    const vers = await this.prisma.testVersion.findMany({ where: { id: { in: live.map((l) => l.publishedVersionId!) } }, select: { startsAt: true, endsAt: true } });
+    const count = (pred: (g: (typeof groups)[number]) => boolean) => groups.filter(pred).reduce((n, g) => n + g._count._all, 0);
+    const done = (pred: (g: (typeof tried)[number]) => boolean) => tried.filter(pred).reduce((n, g) => n + Number(g.n), 0);
+    const free = (pred: (g: (typeof groups)[number]) => boolean) => count((g) => pred(g) && g.access === 'free');
+    const full = (kind: string) => ({ total: count((g) => g.kind === kind), free: free((g) => g.kind === kind), attempted: done((g) => g.kind === kind) });
+    const AREAS = ['indian_gs', 'cg_gs', 'maths', 'reasoning', 'language'];
+    const specialKinds = ['pyq', 'sectional', 'diagnostic', 'daily'];
+    return {
+      full: { gs: full('mock'), csat: full('csat') },
+      subject: AREAS.map((area) => ({
+        area,
+        subjectTests: count((g) => g.kind === 'subject' && g.area === area),
+        topicSets: count((g) => g.kind === 'topic' && g.area === area),
+        free: free((g) => (g.kind === 'subject' || g.kind === 'topic') && g.area === area),
+        attempted: done((g) => (g.kind === 'subject' || g.kind === 'topic') && g.area === area),
+      })),
+      live: { open: vers.filter((v) => (!v.startsAt || v.startsAt <= now) && (!v.endsAt || v.endsAt >= now)).length, upcoming: vers.filter((v) => v.startsAt && v.startsAt > now).length },
+      special: { total: count((g) => specialKinds.includes(g.kind)), attempted: done((g) => specialKinds.includes(g.kind)), kinds: specialKinds.map((k) => ({ kind: k, total: count((g) => g.kind === k) })).filter((k) => k.total > 0) },
+    };
+  }
+
+  /** Topics of a subject-wise area with their test sets and how many the student has done. */
+  async areaTopics(userId: string, area: string, examId?: string) {
+    const rows = await this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; sets: bigint; attempted: bigint; free: bigint }>>`
+      SELECT tp.code, tp."nameEn", tp."nameHi", count(DISTINCT t.id) AS sets, count(DISTINCT t.id) FILTER (WHERE t.access = 'free') AS free,
+             count(DISTINCT t.id) FILTER (WHERE EXISTS (SELECT 1 FROM "Attempt" a JOIN "TestVersion" v ON v.id = a."testVersionId" WHERE v."testId" = t.id AND a."userId" = ${userId}::uuid AND a.status <> 'in_progress')) AS attempted
+      FROM "Test" t JOIN "Topic" tp ON tp.code = t."topicCode"
+      WHERE t.kind = 'topic' AND t.area = ${area} AND t.archived = false AND t."ownerUserId" IS NULL AND t."publishedVersionId" IS NOT NULL
+        AND (${examId ?? null}::text IS NULL OR t."examId" = ${examId ?? null}::text)
+      GROUP BY tp.code, tp."nameEn", tp."nameHi", tp.sort ORDER BY tp.sort, tp.code`;
+    return rows.map((r) => ({ topicCode: r.code, nameEn: r.nameEn, nameHi: r.nameHi, sets: Number(r.sets), free: Number(r.free), attempted: Number(r.attempted) }));
   }
 
   /** Everything the instructions screen needs before a student presses Start. */

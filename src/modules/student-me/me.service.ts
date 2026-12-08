@@ -173,6 +173,11 @@ export class MeService {
       questionIds = [...new Set([...wrong, ...marked])].filter((id) => live.has(id)).slice(0, b.count);
     }
     if (questionIds.length < 3) throw conflict('NOT_ENOUGH_QUESTIONS', 'Not enough questions yet to build a practice set. Take a test first.');
+    return this.buildPractice(userId, questionIds, topicCode, b.source === 'revision' ? { en: 'Practice: revision set', hi: 'अभ्यास: पुनरावृत्ति सेट' } : undefined);
+  }
+
+  /** Publishes a personal practice test (private to the student) made of exactly these questions. */
+  async buildPractice(userId: string, questionIds: string[], topicCode: string | null, title?: { en: string; hi: string }) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const exam = (user.targetExam && (await this.prisma.exam.findUnique({ where: { id: user.targetExam } }))) || (await this.prisma.exam.findFirst({ orderBy: { id: 'asc' } }));
     if (!exam) throw conflict('NO_EXAM', 'No exam is configured yet');
@@ -181,8 +186,8 @@ export class MeService {
       const test = await tx.test.create({
         data: {
           examId: exam.id, kind: 'topic', mode: 'static', access: 'free', topicCode, ownerUserId: userId,
-          titleEn: topic ? `Practice: ${topic.nameEn}` : 'Practice: revision set',
-          titleHi: topic ? `अभ्यास: ${topic.nameHi}` : 'अभ्यास: पुनरावृत्ति सेट',
+          titleEn: title?.en ?? (topic ? `Practice: ${topic.nameEn}` : 'Practice: revision set'),
+          titleHi: title?.hi ?? (topic ? `अभ्यास: ${topic.nameHi}` : 'अभ्यास: पुनरावृत्ति सेट'),
         },
       });
       const version = await tx.testVersion.create({

@@ -12,7 +12,7 @@ describe('1-v-1 battle (sockets)', () => {
   let url = '';
   const sockets: Socket[] = [];
   const saved: Record<string, string | undefined> = {};
-  const env = { BATTLE_QUESTIONS: '3', BATTLE_ROUND_MS: '700', BATTLE_COUNTDOWN_MS: '40', BATTLE_REVEAL_MS: '40', BATTLE_BOT_AFTER_MS: '900', BATTLE_FREE_LIMIT: '2' };
+  const env = { BATTLE_QUESTIONS: '3', BATTLE_ROUND_MS: '700', BATTLE_COUNTDOWN_MS: '40', BATTLE_REVEAL_MS: '40', BATTLE_BOT_AFTER_MS: '900', BATTLE_FREE_DAILY: '2', BATTLE_PAID_DAILY: '3' };
 
   beforeAll(async () => {
     for (const [k, v] of Object.entries(env)) {
@@ -104,7 +104,10 @@ describe('1-v-1 battle (sockets)', () => {
     expect(endA.you.score).toBeGreaterThan(endB.you.score);
 
     const meA = (await request(t.app.getHttpServer()).get('/v1/battle/me').set(bearer(a.token)).expect(200)).body;
-    expect(meA).toMatchObject({ points: 25, played: 1, wins: 1, freeLeft: 1 });
+    expect(meA).toMatchObject({ points: 25, played: 1, wins: 1, left: 1, level: { tier: 0, key: 'easy' } });
+    // the loser's wrong answers are in the mistake notebook, the winner's are not
+    expect(await t.prisma.userMistake.count({ where: { userId: b.id } })).toBeGreaterThan(0);
+    expect(await t.prisma.userMistake.count({ where: { userId: a.id } })).toBe(0);
     const lb = (await request(t.app.getHttpServer()).get('/v1/battle/leaderboard').set(bearer(b.token)).expect(200)).body;
     expect(lb.entries[0]).toMatchObject({ points: 25, rank: 1 });
     expect(lb.me).toMatchObject({ points: 0 });
@@ -133,7 +136,7 @@ describe('1-v-1 battle (sockets)', () => {
     expect(rows.find((r) => r.isBot)!.userId).toBeNull();
   });
 
-  it('free students can play only the free limit, then see BATTLE_LIMIT; a paid plan lifts it', async () => {
+  it('free students get a daily limit and see BATTLE_LIMIT; a paid plan allows more, then BATTLE_DAILY_CAP', async () => {
     const a = await player('limit');
     const playOne = async () => {
       const matched = next(a.socket, 'battle:matched', 4000);
@@ -148,11 +151,14 @@ describe('1-v-1 battle (sockets)', () => {
     const blocked = await ack(a.socket, 'battle:find');
     expect(blocked).toMatchObject({ ok: false, code: 'BATTLE_LIMIT', details: { used: 2, limit: 2 } });
     const me = (await request(t.app.getHttpServer()).get('/v1/battle/me').set(bearer(a.token)).expect(200)).body;
-    expect(me).toMatchObject({ canPlay: false, freeLeft: 0 });
+    expect(me).toMatchObject({ canPlay: false, left: 0, blocked: 'upgrade', limit: 2 });
 
     await t.prisma.plan.create({ data: { id: 'pro', nameEn: 'Pro', nameHi: 'Pro', prices: { '3': 399 } } });
     await t.prisma.entitlement.create({ data: { userId: a.id, planId: 'pro', endsAt: new Date(Date.now() + 86_400_000), source: 'payment' } });
     expect((await playOne()).ok).toBe(true);
+    const capped = await ack(a.socket, 'battle:find');
+    expect(capped).toMatchObject({ ok: false, code: 'BATTLE_DAILY_CAP', details: { used: 3, limit: 3 } });
+    expect((await request(t.app.getHttpServer()).get('/v1/battle/me').set(bearer(a.token)).expect(200)).body).toMatchObject({ canPlay: false, blocked: 'daily_cap', limit: 3 });
   });
 
   it('a student who reconnects mid-battle is put back where the battle is', async () => {

@@ -1,4 +1,4 @@
-import { matchWindow, outcomeOf, rewardPoints, roundPoints } from './battle.rules';
+import { difficultyMix, matchWindow, nextTier, outcomeOf, rewardPoints, roundPoints } from './battle.rules';
 
 describe('battle rules', () => {
   it('a wrong or missing answer earns nothing and breaks the streak', () => {
@@ -28,5 +28,33 @@ describe('battle rules', () => {
   it('the matching window widens with waiting time', () => {
     expect(matchWindow(0)).toBe(150);
     expect(matchWindow(10_000)).toBe(550);
+  });
+
+  describe('adaptive difficulty', () => {
+    const run = (c: number, t = 10, n = 1) => Array.from({ length: n }, () => ({ c, t }));
+    it('mixes questions by tier', () => {
+      expect(difficultyMix(0, 10)).toEqual({ 1: 10, 2: 0, 3: 0 });
+      expect(difficultyMix(1, 10)).toEqual({ 1: 5, 2: 5, 3: 0 });
+      expect(difficultyMix(3, 10)).toEqual({ 1: 0, 2: 5, 3: 5 });
+      expect(difficultyMix(4, 10)).toEqual({ 1: 0, 2: 0, 3: 10 });
+    });
+    it('a new student stays on easy for the first five battles', () => {
+      expect(nextTier(0, run(10, 10, 4)).tier).toBe(0);
+    });
+    it('five good easy battles move up to medium, average ones to a mix, poor ones stay', () => {
+      expect(nextTier(0, run(8, 10, 5)).tier).toBe(2);
+      expect(nextTier(0, run(6, 10, 5)).tier).toBe(1);
+      expect(nextTier(0, run(3, 10, 5)).tier).toBe(0);
+    });
+    it('15 medium questions decide the step to hard', () => {
+      expect(nextTier(2, run(8, 10, 1)).tier).toBe(2); // only 10 questions so far
+      expect(nextTier(2, run(8, 10, 2)).tier).toBe(4);
+      expect(nextTier(2, run(6, 10, 2)).tier).toBe(3);
+      expect(nextTier(2, run(3, 10, 2)).tier).toBe(1);
+    });
+    it('a poor run on hard steps back down and the history resets on a move', () => {
+      expect(nextTier(4, run(3, 10, 3)).tier).toBe(3);
+      expect(nextTier(0, run(9, 10, 5)).stats).toEqual([]);
+    });
   });
 });

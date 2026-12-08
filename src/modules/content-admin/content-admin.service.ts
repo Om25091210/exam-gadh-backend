@@ -94,14 +94,14 @@ export class ContentAdminService {
       const c = counts.filter((x) => x.subjectCode === s.code);
       const published = c.find((x) => x.published)?._count._all ?? 0;
       const draft = c.find((x) => !x.published)?._count._all ?? 0;
-      return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, examId: s.examId, stage: s.stage, lang: s.lang, category: s.category, sort: s.sort, published, draft };
+      return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, examId: s.examId, stage: s.stage, lang: s.lang, category: s.category, area: s.area, sort: s.sort, published, draft };
     });
   }
 
-  async updateNoteDocument(a: { admin: { id: string }; ip?: string }, code: string, b: { nameEn: string; nameHi: string; examId?: string | null; stage: string; lang?: string | null; category: string; sort: number }) {
+  async updateNoteDocument(a: { admin: { id: string }; ip?: string }, code: string, b: { nameEn: string; nameHi: string; examId?: string | null; stage: string; lang?: string | null; category: string; area?: string | null; sort: number }) {
     if (!(await this.prisma.subject.findUnique({ where: { code } }))) throw notFound('Document');
     if (b.examId && !(await this.prisma.exam.findUnique({ where: { id: b.examId } }))) throw badRequest('UNKNOWN_EXAM', 'Exam does not exist');
-    const s = await this.prisma.subject.update({ where: { code }, data: { nameEn: b.nameEn, nameHi: b.nameHi, examId: b.examId ?? null, stage: b.stage, lang: b.lang ?? null, category: b.category, sort: b.sort } });
+    const s = await this.prisma.subject.update({ where: { code }, data: { nameEn: b.nameEn, nameHi: b.nameHi, examId: b.examId ?? null, stage: b.stage, lang: b.lang ?? null, category: b.category, area: b.area ?? null, sort: b.sort } });
     await this.audit.log({ actorType: 'admin', actor: a.admin.id, action: 'note_document.updated', targetType: 'note_document', target: code, after: b, ip: a.ip });
     return s;
   }

@@ -12,6 +12,9 @@ export const SETTING_DEFAULTS = {
   'content.requireBothLanguages': false,
   // Free students read this many subtopics ("pages") at the top of every paid note before the premium banner.
   'notes.freeSections': 4,
+  // Mistake notebook: free students see this many wrong questions; a revision test unlocks at this many open mistakes.
+  'mistakes.freeVisible': 5,
+  'mistakes.minForRevision': 10,
   'doubts.dailyQuota': 3,
   'doubts.freeMonthly': 2,
   'doubts.slaHours': 48,

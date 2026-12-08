@@ -14,6 +14,10 @@ import { ResultsService } from './results.service';
 class CatalogQuery {
   @IsOptional() @IsString() @MaxLength(40) examId?: string;
   @IsOptional() @IsEnum(TestKind) kind?: TestKind;
+  @IsOptional() @IsString() @MaxLength(40) area?: string;
+  /** comma separated kinds, e.g. pyq,sectional */
+  @IsOptional() @IsString() @MaxLength(120) kinds?: string;
+  @IsOptional() @IsIn(['sort', 'new']) order?: 'sort' | 'new';
   @IsOptional() @IsString() @MaxLength(40) subjectCode?: string;
   @IsOptional() @IsString() @MaxLength(40) topicCode?: string;
   @IsOptional() @IsIn(['free', 'paid']) access?: 'free' | 'paid';
@@ -43,7 +47,20 @@ export class AttemptsController {
 
   @Get('tests')
   list(@CurrentUser() u: AuthUser, @Query() q: CatalogQuery) {
-    return this.catalog.list(u.id, { ...q, page: q.page ?? 1, pageSize: q.pageSize ?? 20 });
+    const kinds = q.kinds ? (q.kinds.split(',').map((k) => k.trim()).filter((k) => (Object.values(TestKind) as string[]).includes(k)) as TestKind[]) : undefined;
+    return this.catalog.list(u.id, { ...q, kinds, page: q.page ?? 1, pageSize: q.pageSize ?? 20 });
+  }
+
+  /** The Test tab's map: counts for full-length, subject-wise, live and exam-special tests. */
+  @Get('tests/hub')
+  hub(@CurrentUser() u: AuthUser, @Query('examId') examId?: string) {
+    return this.catalog.hub(u.id, examId);
+  }
+
+  /** Topic list (with the number of test sets) of one subject-wise area. */
+  @Get('tests/areas/:area/topics')
+  areaTopics(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
+    return this.catalog.areaTopics(u.id, area.slice(0, 20), examId);
   }
 
   @Get('tests/:id')

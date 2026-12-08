@@ -13,6 +13,9 @@ interface Section { anchor: string; en?: Lang; hi?: Lang }
 /** Rough reading time: the stored JSON is ~1,300 characters per minute of reading at 220 words/min. */
 const minutes = (chars: number) => Math.max(1, Math.round(chars / 1300));
 const IMAGE_LINK_SECONDS = 3600;
+const MONTHLY = /^(monthly|मासिक)$/i;
+/** The order the syllabus areas are listed in */
+export const AREA_ORDER = ['indian_gs', 'cg_gs', 'maths', 'reasoning', 'language', 'other'];
 
 @Injectable()
 export class NotesService {
@@ -28,7 +31,7 @@ export class NotesService {
    * A document with no exam shows under every exam; stage "both" shows under prelims and mains; no language shows in both languages.
    * No note bodies are read: sizes come from the database.
    */
-  async library(userId: string, f: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains' }) {
+  async library(userId: string, f: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains'; area?: string }) {
     const [subjects, rows, done, paid, freeSections, examRows] = await Promise.all([
       this.prisma.subject.findMany({ where: { notes: { some: { published: true } } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
       this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; part: string; blurb: string; sections: number; chars: number }>>`
@@ -39,7 +42,8 @@ export class NotesService {
       this.settings.get('notes.freeSections'),
       this.prisma.exam.findMany({ where: { active: true }, orderBy: { sort: 'asc' }, select: { id: true, shortEn: true, shortHi: true } }),
     ]);
-    const inLang = subjects.filter((s) => !f.lang || !s.lang || s.lang === f.lang);
+    // current affairs live in their own section; the notes library shows books and guides only
+    const inLang = subjects.filter((s) => s.category !== 'current_affairs' && (!f.lang || !s.lang || s.lang === f.lang));
     const examIds = new Set(inLang.map((s) => s.examId).filter(Boolean) as string[]);
     const exams = examRows.filter((e) => examIds.has(e.id));
     const exam = f.exam && exams.some((e) => e.id === f.exam) ? f.exam : exams[0]?.id;
@@ -47,17 +51,55 @@ export class NotesService {
     const stages = (['prelims', 'mains'] as const).filter((st) => ofExam.some((s) => s.stage === 'both' || s.stage === st));
     const stage = f.stage && stages.includes(f.stage) ? f.stage : stages[0];
     const finished = new Set(done.map((d) => d.noteId));
-    const out = ofExam
-      .filter((s) => s.stage === 'both' || s.stage === stage)
+    const ofStage = ofExam.filter((s) => s.stage === 'both' || s.stage === stage);
+    const areaCount = new Map<string, number>();
+    for (const s of ofStage) areaCount.set(s.area ?? 'other', (areaCount.get(s.area ?? 'other') ?? 0) + 1);
+    const areas = AREA_ORDER.filter((a) => areaCount.has(a)).map((a) => ({ area: a, count: areaCount.get(a)! }));
+    const area = f.area && areaCount.has(f.area) ? f.area : null;
+    const out = ofStage
+      .filter((s) => !area || (s.area ?? 'other') === area)
       .sort((x, y) => (x.category === y.category ? 0 : x.category === 'book' ? -1 : 1))
       .map((s) => {
         const topics = rows
           .filter((n) => n.subjectCode === s.code)
           .map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, part: n.part, blurb: n.blurb, sectionCount: n.sections, readMinutes: minutes(n.chars), completed: finished.has(n.id) }));
-        return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, category: s.category, lang: s.lang, topics, completedCount: topics.filter((t) => t.completed).length };
+        return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, category: s.category, lang: s.lang, area: s.area, topics, completedCount: topics.filter((t) => t.completed).length };
       })
       .filter((s) => s.topics.length > 0);
-    return { exams, exam: exam ?? null, stages, stage: stage ?? null, subjects: out, premium: paid, freeSections };
+    return { exams, exam: exam ?? null, stages, stage: stage ?? null, areas, area, subjects: out, premium: paid, freeSections };
+  }
+
+  /**
+   * The current-affairs section: one entry per region (Chhattisgarh, India) in the student's language, each with the
+   * topic-wise notes and one note per month, with the student's progress.
+   */
+  async compilations(userId: string, f: { lang?: 'en' | 'hi' }) {
+    const [subjects, rows, done, paid, freeSections] = await Promise.all([
+      this.prisma.subject.findMany({ where: { category: 'current_affairs', notes: { some: { published: true } } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
+      this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; part: string; blurb: string; sections: number }>>`
+        SELECT "id", "subjectCode", "titleEn", "titleHi", "access", "sort", "part", "blurb", jsonb_array_length("sections")::int AS sections
+        FROM "Note" WHERE "published" = true AND "subjectCode" IN (SELECT code FROM "Subject" WHERE category = 'current_affairs') ORDER BY "sort", "id"`,
+      this.prisma.noteRead.findMany({ where: { userId }, select: { noteId: true } }),
+      this.access.hasPaidAccess(userId),
+      this.settings.get('notes.freeSections'),
+    ]);
+    const finished = new Set(done.map((d) => d.noteId));
+    const regions = subjects
+      .filter((s) => !f.lang || !s.lang || s.lang === f.lang)
+      .map((s) => {
+        const notes = rows.filter((n) => n.subjectCode === s.code).map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, part: n.part, blurb: n.blurb, sectionCount: n.sections, sort: n.sort, completed: finished.has(n.id) }));
+        const monthly = notes.filter((n) => MONTHLY.test(n.part));
+        return {
+          region: /^CA(CG|CHH)/i.test(s.code) ? ('CG' as const) : ('NAT' as const),
+          code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, lang: s.lang,
+          topics: notes.filter((n) => !MONTHLY.test(n.part)),
+          months: monthly.map((n) => ({ ...n, month: n.sort > 100 && n.sort <= 112 ? n.sort - 100 : null })),
+          completedCount: notes.filter((n) => n.completed).length,
+        };
+      })
+      .filter((r) => r.topics.length + r.months.length > 0)
+      .sort((a, b) => (a.region === b.region ? 0 : a.region === 'CG' ? -1 : 1));
+    return { regions, premium: paid, freeSections };
   }
 
   async get(userId: string, id: string) {
@@ -88,7 +130,7 @@ export class NotesService {
         return { anchor: s.anchor, locked, en: await mk(s.en), hi: await mk(s.hi) };
       }),
     );
-    const siblings = await this.prisma.note.findMany({ where: { published: true }, select: { id: true, subjectCode: true, titleEn: true, titleHi: true }, orderBy: [{ sort: 'asc' }, { id: 'asc' }] });
+    const siblings = await this.prisma.note.findMany({ where: { published: true, subjectCode: note.subjectCode }, select: { id: true, subjectCode: true, titleEn: true, titleHi: true }, orderBy: [{ sort: 'asc' }, { id: 'asc' }] });
     const at = siblings.findIndex((n) => n.id === id);
     const next = at >= 0 ? siblings[at + 1] : undefined;
     return {

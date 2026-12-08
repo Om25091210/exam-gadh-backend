@@ -8,6 +8,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AccountService } from './account.service';
 import { AnalyticsService } from './analytics.service';
 import { HomeService } from './home.service';
+import { MistakesService, mistakesQuery, revisionBody } from './mistakes.service';
 import { bookmarkBody, MeService, noteBody, periodQuery, practiceBody, reportBody, revisionQuery } from './me.service';
 
 const deleteBody = z.object({ confirm: z.literal('DELETE') });
@@ -25,6 +26,7 @@ export class MeController {
     private readonly analytics: AnalyticsService,
     private readonly me: MeService,
     private readonly account: AccountService,
+    private readonly mistakes: MistakesService,
   ) {}
 
   @Get('home')
@@ -88,6 +90,25 @@ export class MeController {
   @Get('me/revision')
   revision(@CurrentUser() u: AuthUser, @Query(zod(revisionQuery)) q: z.infer<typeof revisionQuery>) {
     return this.me.revision(u.id, q);
+  }
+
+  /** Profile rating and the numbers behind it. */
+  @Get('me/progress')
+  progress(@CurrentUser() u: AuthUser) {
+    return this.mistakes.progress(u.id);
+  }
+
+  /** The mistake notebook (5 questions for free students, all for paid). */
+  @Get('me/mistakes')
+  mistakeList(@CurrentUser() u: AuthUser, @Query(zod(mistakesQuery)) q: z.infer<typeof mistakesQuery>) {
+    return this.mistakes.list(u.id, q);
+  }
+
+  /** A revision test made of the student's open mistakes (unlocks at 10). */
+  @Post('me/mistakes/revision')
+  @HttpCode(200)
+  mistakeRevision(@CurrentUser() u: AuthUser, @Body(zod(revisionBody)) b: z.infer<typeof revisionBody>) {
+    return this.mistakes.startRevision(u.id, b.count);
   }
 
   @Post('practice')

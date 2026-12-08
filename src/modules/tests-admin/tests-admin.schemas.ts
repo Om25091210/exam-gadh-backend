@@ -1,3 +1,4 @@
+import { areaSchema } from '../../common/areas';
 import { z } from 'zod';
 import { bool, code, pageQuery, uuid } from '../../common/zod';
 
@@ -35,10 +36,12 @@ export const createTest = z.object({
   subjectCode: code.optional(),
   topicCode: code.optional(),
   pyqYear: z.number().int().min(1950).max(2100).optional(),
+  area: areaSchema.nullable().optional(),
+  sort: z.number().int().min(0).max(100000).optional(),
   config: versionConfig.default({}),
 });
 
-export const patchTest = z.object({ titleEn: text().optional(), titleHi: text().optional(), access: z.enum(['free', 'paid']).optional(), subjectCode: code.nullable().optional(), topicCode: code.nullable().optional(), pyqYear: z.number().int().min(1950).max(2100).nullable().optional() });
+export const patchTest = z.object({ titleEn: text().optional(), titleHi: text().optional(), access: z.enum(['free', 'paid']).optional(), subjectCode: code.nullable().optional(), topicCode: code.nullable().optional(), pyqYear: z.number().int().min(1950).max(2100).nullable().optional(), area: areaSchema.nullable().optional(), sort: z.number().int().min(0).max(100000).optional() });
 
 export const sectionsInput = z.object({ sections: z.array(z.object({ nameEn: text(80), nameHi: text(80), durationMin: z.number().int().min(1).max(600).nullable().default(null) })).max(12) });
 
@@ -65,6 +68,7 @@ export const listTests = z.object({
   examId: code.optional(),
   kind: z.enum(['diagnostic', 'mock', 'topic', 'subject', 'pyq', 'csat', 'sectional', 'daily', 'live']).optional(),
   state: z.enum(['draft', 'published', 'archived']).optional(),
+  area: areaSchema.optional(),
   q: z.string().trim().min(2).max(80).optional(),
 });
 
