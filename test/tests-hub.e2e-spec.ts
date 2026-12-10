@@ -37,7 +37,7 @@ describe('Test tab: hub, areas and ordering', () => {
     const full = (await http().get('/v1/tests?kind=mock&order=sort').set(h).expect(200)).body;
     expect(full.items.map((x: { titleEn: string }) => x.titleEn)).toEqual(['Mock 1', 'Mock 2']);
     const topics = (await http().get('/v1/tests/areas/maths/topics').set(h).expect(200)).body;
-    expect(topics).toEqual([{ topicCode: 'T1', nameEn: 'Topic T1', nameHi: 'टॉपिक T1', sets: 2, free: 1, attempted: 0 }]);
+    expect(topics).toEqual([{ topicCode: 'T1', nameEn: 'Topic T1', nameHi: 'टॉपिक T1', subjectCode: 'S1', subjectEn: 'Subject', subjectHi: 'विषय', sets: 2, free: 1, attempted: 0 }]);
     const sets = (await http().get('/v1/tests?kind=topic&area=maths&topicCode=T1&order=sort').set(h).expect(200)).body;
     expect(sets.items).toHaveLength(2);
     const special = (await http().get('/v1/tests?kinds=pyq,sectional').set(h).expect(200)).body;
@@ -49,5 +49,21 @@ describe('Test tab: hub, areas and ordering', () => {
     const after = (await http().get('/v1/tests/hub').set(h).expect(200)).body;
     expect(after.subject.find((x: { area: string }) => x.area === 'maths').attempted).toBe(1);
     expect((await http().get('/v1/tests/areas/maths/topics').set(h).expect(200)).body[0].attempted).toBe(1);
+  });
+
+  it('lists subjects of an area and finds subjects, chapters and tests by name', async () => {
+    const h = bearer((await login(app, 'finder')).body.accessToken);
+    const paper = await makeTest(prisma, { n: 4, kind: 'subject', title: 'Subject: Paper 01' });
+    await makeTest(prisma, { n: 4, kind: 'topic', title: 'Topic: Test Set 01' });
+    await prisma.test.update({ where: { id: paper.testId }, data: { area: 'maths', subjectCode: 'S1' } });
+    await prisma.test.updateMany({ where: { kind: 'topic' }, data: { area: 'maths', topicCode: 'T1', subjectCode: 'S1' } });
+    const subjects = (await http().get('/v1/tests/areas/maths/subjects').set(h).expect(200)).body;
+    expect(subjects).toEqual([{ code: 'S1', nameEn: 'Subject', nameHi: 'विषय', papers: 1, sets: 1, topics: 1, free: 2, attempted: 0 }]);
+    const found = (await http().get('/v1/tests/search?q=topic t1').set(h).expect(200)).body;
+    expect(found.topics.map((x: { topicCode: string }) => x.topicCode)).toEqual(['T1']);
+    expect((await http().get('/v1/tests/search?q=विषय').set(h).expect(200)).body.subjects[0]).toMatchObject({ code: 'S1', area: 'maths' });
+    expect((await http().get('/v1/tests/search?q=x').set(h).expect(200)).body).toEqual({ subjects: [], topics: [] });
+    const byTitle = (await http().get('/v1/tests?q=paper 01').set(h).expect(200)).body;
+    expect(byTitle.items.map((x: { titleEn: string }) => x.titleEn)).toEqual(['Subject: Paper 01']);
   });
 });

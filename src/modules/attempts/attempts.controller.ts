@@ -20,6 +20,7 @@ class CatalogQuery {
   @IsOptional() @IsIn(['sort', 'new']) order?: 'sort' | 'new';
   @IsOptional() @IsString() @MaxLength(40) subjectCode?: string;
   @IsOptional() @IsString() @MaxLength(40) topicCode?: string;
+  @IsOptional() @IsString() @MaxLength(60) q?: string;
   @IsOptional() @IsIn(['free', 'paid']) access?: 'free' | 'paid';
   @IsOptional() @IsString() @MaxLength(40) seriesId?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1900) @Max(2100) pyqYear?: number;
@@ -61,6 +62,19 @@ export class AttemptsController {
   @Get('tests/areas/:area/topics')
   areaTopics(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
     return this.catalog.areaTopics(u.id, area.slice(0, 20), examId);
+  }
+
+  /** Subjects of one subject-wise area with paper / set counts. */
+  @Get('tests/areas/:area/subjects')
+  areaSubjects(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
+    return this.catalog.areaSubjects(u.id, area.slice(0, 20), examId);
+  }
+
+  /** Find a subject or chapter by name (English or Hindi). */
+  @Get('tests/search')
+  search(@Query('q') q?: string, @Query('examId') examId?: string) {
+    const term = (q ?? '').trim().slice(0, 60);
+    return term.length < 2 ? { subjects: [], topics: [] } : this.catalog.search(term, examId);
   }
 
   @Get('tests/:id')

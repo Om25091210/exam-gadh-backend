@@ -11,6 +11,7 @@ import { AdminController, RequirePermission } from '../admin-auth/admin.decorato
 import { caQuery, materialQuery, monthQuery, pyqQuery, StudentContentService } from './student-content.service';
 
 const examOnly = z.object({ examId: z.string().max(40).optional() });
+const facetQuery = z.object({ category: z.enum(['CG', 'NAT']).optional(), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
 const faqQuery = z.object({ q: z.string().trim().min(2).max(80).optional() });
 const interviewQuery = z.object({ examId: z.string().max(40).optional(), category: z.string().max(40).optional() });
 
@@ -24,6 +25,12 @@ export class StudentContentController {
   @Get('ca')
   ca(@CurrentUser() u: AuthUser, @Query(zod(caQuery)) q: z.infer<typeof caQuery>) {
     return this.svc.ca(u.id, q);
+  }
+
+  /** Month strip and category chips of the current-affairs feed. */
+  @Get('ca/facets')
+  caFacets(@Query(zod(facetQuery)) q: z.infer<typeof facetQuery>) {
+    return this.svc.caFacets(q);
   }
 
   @Get('ca/monthly')

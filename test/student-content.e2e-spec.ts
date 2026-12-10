@@ -66,6 +66,20 @@ describe('student: learning content', () => {
       await http().get('/v1/ca/not-a-uuid').set(paid.h).expect(400);
     });
 
+    it('offers the month strip and category chips for the day-wise feed', async () => {
+      const s = await student();
+      await ca({ titleEn: 'A', date: new Date('2026-10-02'), topicCode: 'Polity', tags: ['Polity|राजव्यवस्था'] });
+      await ca({ titleEn: 'B', date: new Date('2026-10-03'), topicCode: 'Polity', tags: ['Polity|राजव्यवस्था'] });
+      await ca({ titleEn: 'C', date: new Date('2026-11-01'), topicCode: 'Sports', tags: ['Sports|खेल'] });
+      await ca({ titleEn: 'D', date: new Date('2026-11-02'), category: 'NAT', topicCode: 'Sports', tags: ['Sports|खेल'] });
+      const f = (await http().get('/v1/ca/facets?category=CG').set(s.h).expect(200)).body;
+      expect(f.months).toEqual([{ month: '2026-11', count: 1 }, { month: '2026-10', count: 2 }]);
+      const oct = (await http().get('/v1/ca/facets?category=CG&month=2026-10').set(s.h).expect(200)).body;
+      expect(oct.categories).toEqual([{ topic: 'Polity', label: 'Polity|राजव्यवस्था', n: 2 }]);
+      const polity = (await http().get('/v1/ca?category=CG&topic=Polity&order=old').set(s.h).expect(200)).body;
+      expect(polity.items.map((x: { titleEn: string }) => x.titleEn)).toEqual(['A', 'B']);
+    });
+
     it('builds the monthly compilation grouped by day', async () => {
       const s = await student();
       await ca({ titleEn: 'A', date: new Date('2026-10-02') });

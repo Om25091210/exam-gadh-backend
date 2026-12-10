@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 
 export const page = { page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(50).default(20) };
-export const caQuery = z.object({ ...page, category: z.enum(['CG', 'NAT']).optional(), topic: z.string().max(40).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), q: z.string().trim().min(2).max(80).optional() });
+export const caQuery = z.object({ ...page, category: z.enum(['CG', 'NAT']).optional(), topic: z.string().max(40).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), q: z.string().trim().min(2).max(80).optional(), order: z.enum(['new', 'old']).optional() });
 export const monthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
 export const materialQuery = z.object({ ...page, examId: z.string().max(40).optional(), subjectCode: z.string().max(40).optional(), kind: z.enum(['pdf', 'video', 'link']).optional() });
 export const pyqQuery = z.object({ examId: z.string().max(40).optional(), year: z.coerce.number().int().min(1950).max(2100).optional() });
@@ -36,14 +36,34 @@ export class StudentContentService {
       category: q.category,
       topicCode: q.topic,
       ...(q.date ? { date: new Date(q.date) } : q.from || q.to ? { date: { gte: q.from ? new Date(q.from) : undefined, lte: q.to ? new Date(q.to) : undefined } } : {}),
-      ...(q.q ? { AND: [{ OR: [{ titleEn: { contains: q.q, mode: 'insensitive' } }, { titleHi: { contains: q.q, mode: 'insensitive' } }] }] } : {}),
+      ...(q.q ? { AND: [{ OR: [{ titleEn: { contains: q.q, mode: 'insensitive' } }, { titleHi: { contains: q.q, mode: 'insensitive' } }, { summaryEn: { contains: q.q, mode: 'insensitive' } }] }] } : {}),
     };
     const [total, rows, paid] = await Promise.all([
       this.prisma.currentAffair.count({ where }),
-      this.prisma.currentAffair.findMany({ where, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+      this.prisma.currentAffair.findMany({ where, orderBy: q.order === 'old' ? [{ date: 'asc' }, { createdAt: 'asc' }] : [{ date: 'desc' }, { createdAt: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
       this.access.hasPaidAccess(userId),
     ]);
     return { page: q.page, pageSize: q.pageSize, total, items: rows.map((r) => this.caView(r, paid, false)) };
+  }
+
+  /** Months that have items (newest first) and the subject categories inside a region / month, for the feed's month strip and filter chips. */
+  async caFacets(q: { category?: 'CG' | 'NAT'; month?: string }) {
+    const now = this.clock.now();
+    const live = { ...this.live(now), ...(q.category ? { category: q.category } : {}) };
+    const [months, cats] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ month: string; n: bigint }>>`SELECT to_char(date, 'YYYY-MM') AS month, count(*) AS n FROM "CurrentAffair" WHERE status = 'published' AND (${q.category ?? null}::text IS NULL OR category = ${q.category ?? null}) AND ("publishAt" IS NULL OR "publishAt" <= ${now}) GROUP BY 1 ORDER BY 1 DESC`,
+      this.prisma.currentAffair.findMany({
+        where: { ...live, topicCode: { not: null }, ...(q.month ? { date: { gte: new Date(`${q.month}-01T00:00:00.000Z`), lt: new Date(Date.UTC(Number(q.month.slice(0, 4)), Number(q.month.slice(5, 7)), 1)) } } : {}) },
+        select: { topicCode: true, tags: true },
+      }),
+    ]);
+    const cat = new Map<string, { topic: string; label: string; n: number }>();
+    for (const r of cats) {
+      const c = cat.get(r.topicCode!) ?? { topic: r.topicCode!, label: r.tags[0] ?? r.topicCode!, n: 0 };
+      c.n++;
+      cat.set(r.topicCode!, c);
+    }
+    return { months: months.map((m) => ({ month: m.month, count: Number(m.n) })), categories: [...cat.values()].sort((a, b) => b.n - a.n) };
   }
 
   private caView(r: Prisma.CurrentAffairGetPayload<object>, paid: boolean, full: boolean) {

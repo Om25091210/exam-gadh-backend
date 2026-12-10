@@ -13,6 +13,8 @@ export interface CatalogFilter {
   access?: 'free' | 'paid';
   seriesId?: string;
   pyqYear?: number;
+  /** title search (English or Hindi) */
+  q?: string;
   /** subject-wise tests: indian_gs | cg_gs | maths | reasoning | language */
   area?: string;
   /** several kinds at once (comma separated in the URL) */
@@ -43,6 +45,7 @@ export class TestsCatalogService {
       topicCode: f.topicCode,
       access: f.access,
       pyqYear: f.pyqYear,
+      ...(f.q ? { OR: [{ titleEn: { contains: f.q, mode: 'insensitive' as const } }, { titleHi: { contains: f.q } }] } : {}),
       ...(f.seriesId ? { series: { some: { seriesId: f.seriesId } } } : {}),
     };
     const [total, tests, paid] = await Promise.all([
@@ -143,14 +146,52 @@ export class TestsCatalogService {
 
   /** Topics of a subject-wise area with their test sets and how many the student has done. */
   async areaTopics(userId: string, area: string, examId?: string) {
-    const rows = await this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; sets: bigint; attempted: bigint; free: bigint }>>`
-      SELECT tp.code, tp."nameEn", tp."nameHi", count(DISTINCT t.id) AS sets, count(DISTINCT t.id) FILTER (WHERE t.access = 'free') AS free,
+    const rows = await this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; subjectCode: string; subjectEn: string; subjectHi: string; sets: bigint; attempted: bigint; free: bigint }>>`
+      SELECT tp.code, tp."nameEn", tp."nameHi", s.code AS "subjectCode", s."nameEn" AS "subjectEn", s."nameHi" AS "subjectHi",
+             count(DISTINCT t.id) AS sets, count(DISTINCT t.id) FILTER (WHERE t.access = 'free') AS free,
              count(DISTINCT t.id) FILTER (WHERE EXISTS (SELECT 1 FROM "Attempt" a JOIN "TestVersion" v ON v.id = a."testVersionId" WHERE v."testId" = t.id AND a."userId" = ${userId}::uuid AND a.status <> 'in_progress')) AS attempted
-      FROM "Test" t JOIN "Topic" tp ON tp.code = t."topicCode"
+      FROM "Test" t JOIN "Topic" tp ON tp.code = t."topicCode" JOIN "Subject" s ON s.code = tp."subjectCode"
       WHERE t.kind = 'topic' AND t.area = ${area} AND t.archived = false AND t."ownerUserId" IS NULL AND t."publishedVersionId" IS NOT NULL
         AND (${examId ?? null}::text IS NULL OR t."examId" = ${examId ?? null}::text)
-      GROUP BY tp.code, tp."nameEn", tp."nameHi", tp.sort ORDER BY tp.sort, tp.code`;
-    return rows.map((r) => ({ topicCode: r.code, nameEn: r.nameEn, nameHi: r.nameHi, sets: Number(r.sets), free: Number(r.free), attempted: Number(r.attempted) }));
+      GROUP BY tp.code, tp."nameEn", tp."nameHi", tp.sort, s.code, s."nameEn", s."nameHi", s.sort ORDER BY s.sort, s.code, tp.sort, tp.code`;
+    return rows.map((r) => ({ topicCode: r.code, nameEn: r.nameEn, nameHi: r.nameHi, subjectCode: r.subjectCode, subjectEn: r.subjectEn, subjectHi: r.subjectHi, sets: Number(r.sets), free: Number(r.free), attempted: Number(r.attempted) }));
+  }
+
+  /** Subjects of a subject-wise area (e.g. "Ancient & Medieval Indian History"): Subject Test Papers and Topic-wise Test Sets counts. */
+  async areaSubjects(userId: string, area: string, examId?: string) {
+    const rows = await this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; papers: bigint; sets: bigint; topics: bigint; free: bigint; attempted: bigint }>>`
+      SELECT s.code, s."nameEn", s."nameHi",
+             count(DISTINCT t.id) FILTER (WHERE t.kind = 'subject') AS papers, count(DISTINCT t.id) FILTER (WHERE t.kind = 'topic') AS sets,
+             count(DISTINCT t."topicCode") FILTER (WHERE t.kind = 'topic') AS topics, count(DISTINCT t.id) FILTER (WHERE t.access = 'free') AS free,
+             count(DISTINCT t.id) FILTER (WHERE EXISTS (SELECT 1 FROM "Attempt" a JOIN "TestVersion" v ON v.id = a."testVersionId" WHERE v."testId" = t.id AND a."userId" = ${userId}::uuid AND a.status <> 'in_progress')) AS attempted
+      FROM "Test" t JOIN "Subject" s ON s.code = t."subjectCode"
+      WHERE t.kind IN ('subject', 'topic') AND t.area = ${area} AND t.archived = false AND t."ownerUserId" IS NULL AND t."publishedVersionId" IS NOT NULL
+        AND (${examId ?? null}::text IS NULL OR t."examId" = ${examId ?? null}::text)
+      GROUP BY s.code, s."nameEn", s."nameHi", s.sort ORDER BY s.sort, s.code`;
+    return rows.map((r) => ({ code: r.code, nameEn: r.nameEn, nameHi: r.nameHi, papers: Number(r.papers), sets: Number(r.sets), topics: Number(r.topics), free: Number(r.free), attempted: Number(r.attempted) }));
+  }
+
+  /** Search the subject-wise section: subjects and chapters (topics) by name in English or Hindi. Test titles are searched with list({ q }). */
+  async search(q: string, examId?: string) {
+    const term = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const [subjects, topics] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; area: string; papers: bigint; sets: bigint }>>`
+        SELECT s.code, s."nameEn", s."nameHi", t.area, count(DISTINCT t.id) FILTER (WHERE t.kind = 'subject') AS papers, count(DISTINCT t.id) FILTER (WHERE t.kind = 'topic') AS sets
+        FROM "Subject" s JOIN "Test" t ON t."subjectCode" = s.code
+        WHERE (s."nameEn" ILIKE ${term} OR s."nameHi" ILIKE ${term}) AND t.kind IN ('subject', 'topic') AND t.area IS NOT NULL AND t.archived = false AND t."ownerUserId" IS NULL AND t."publishedVersionId" IS NOT NULL
+          AND (${examId ?? null}::text IS NULL OR t."examId" = ${examId ?? null}::text)
+        GROUP BY s.code, s."nameEn", s."nameHi", t.area, s.sort ORDER BY s.sort LIMIT 10`,
+      this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; area: string; subjectCode: string; subjectEn: string; subjectHi: string; sets: bigint }>>`
+        SELECT tp.code, tp."nameEn", tp."nameHi", t.area, s.code AS "subjectCode", s."nameEn" AS "subjectEn", s."nameHi" AS "subjectHi", count(DISTINCT t.id) AS sets
+        FROM "Topic" tp JOIN "Test" t ON t."topicCode" = tp.code JOIN "Subject" s ON s.code = tp."subjectCode"
+        WHERE (tp."nameEn" ILIKE ${term} OR tp."nameHi" ILIKE ${term} OR tp.code ILIKE ${term}) AND t.kind = 'topic' AND t.area IS NOT NULL AND t.archived = false AND t."ownerUserId" IS NULL AND t."publishedVersionId" IS NOT NULL
+          AND (${examId ?? null}::text IS NULL OR t."examId" = ${examId ?? null}::text)
+        GROUP BY tp.code, tp."nameEn", tp."nameHi", t.area, s.code, s."nameEn", s."nameHi", tp.sort ORDER BY tp.sort LIMIT 30`,
+    ]);
+    return {
+      subjects: subjects.map((r) => ({ code: r.code, nameEn: r.nameEn, nameHi: r.nameHi, area: r.area, papers: Number(r.papers), sets: Number(r.sets) })),
+      topics: topics.map((r) => ({ topicCode: r.code, nameEn: r.nameEn, nameHi: r.nameHi, area: r.area, subjectCode: r.subjectCode, subjectEn: r.subjectEn, subjectHi: r.subjectHi, sets: Number(r.sets) })),
+    };
   }
 
   /** Everything the instructions screen needs before a student presses Start. */

@@ -43,7 +43,7 @@ export interface MakeTestOptions {
   shuffle?: boolean;
   title?: string;
   questionIds?: string[];
-  kind?: 'mock' | 'live' | 'topic' | 'pyq';
+  kind?: 'mock' | 'live' | 'topic' | 'pyq' | 'subject' | 'csat';
   pyqYear?: number;
   ownerUserId?: string;
 }
