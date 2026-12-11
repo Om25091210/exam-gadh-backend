@@ -8,7 +8,11 @@ import { istDateString } from '../../common/ist';
 import { pageQuery, skipTake } from '../../common/zod';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { PushService } from './push.service';
 import { DEFAULT_TEMPLATES, NotificationKind, render } from './templates';
+
+/** Kinds that also go to the phone. study_time is a local alarm on the device already. */
+const PUSHED = new Set<NotificationKind>(['result_ready', 'live_test', 'doubt_answered', 'announcement', 'plan_expiring', 'study_plan_ready', 'daily_quiz', 'morning_nudge']);
 
 export const listQuery = z.object({ ...pageQuery, unread: z.enum(['true', 'false']).optional() });
 
@@ -27,6 +31,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly settings: SettingsService,
+    private readonly push: PushService,
   ) {}
 
   /**
@@ -52,11 +57,54 @@ export class NotificationsService {
           createdAt: this.clock.now(),
         },
       });
+      if (PUSHED.has(n.kind)) void this.pushTo([{ userId: n.userId, titleEn: render(t.titleEn, vars), titleHi: render(t.titleHi, vars), bodyEn: render(t.bodyEn, vars), bodyHi: render(t.bodyHi, vars) }], n.kind, n.data);
       return true;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') return false; // already sent
       throw e;
     }
+  }
+
+  /** Same message to every active student (daily quiz, morning nudge): one inbox row each, then one push each. Safe to repeat: the dedupe key stops doubles. */
+  async notifyAll(kind: NotificationKind, vars: Record<string, string | number>, dedupeKey: string, data: Record<string, unknown> = {}): Promise<number> {
+    const custom = await this.prisma.notificationTemplate.findUnique({ where: { key: kind } });
+    const t = custom ?? DEFAULT_TEMPLATES[kind];
+    const msg = { titleEn: render(t.titleEn, vars), titleHi: render(t.titleHi, vars), bodyEn: render(t.bodyEn, vars), bodyHi: render(t.bodyHi, vars) };
+    const now = this.clock.now();
+    let total = 0;
+    for (let after: string | undefined; ; ) {
+      const users = await this.prisma.user.findMany({ where: { status: 'active' }, select: { id: true }, orderBy: { id: 'asc' }, take: 500, ...(after ? { skip: 1, cursor: { id: after } } : {}) });
+      if (users.length === 0) break;
+      after = users[users.length - 1].id;
+      const ids = users.map((u) => u.id);
+      // only users who did not get it yet (so a repeat run, or a second server, sends nothing twice)
+      const had = new Set((await this.prisma.$queryRaw<{ userId: string }[]>`SELECT "userId" FROM "Notification" WHERE "userId" = ANY(${ids}::uuid[]) AND "data"->>'dedupeKey' = ${dedupeKey}`).map((r) => r.userId));
+      const fresh = ids.filter((id) => !had.has(id));
+      if (fresh.length === 0) continue;
+      const res = await this.prisma.notification.createMany({ data: fresh.map((userId) => ({ userId, kind, ...msg, data: { ...data, dedupeKey } as Prisma.InputJsonValue, createdAt: now })) });
+      total += res.count;
+      if (PUSHED.has(kind)) await this.pushTo(fresh.map((userId) => ({ userId, ...msg })), kind, data);
+    }
+    return total;
+  }
+
+  private async pushTo(items: Array<{ userId: string; titleEn: string; titleHi: string; bodyEn: string; bodyHi: string }>, kind: string, data?: Record<string, unknown>) {
+    if (!this.push.enabled) return;
+    const langs = new Map((await this.prisma.user.findMany({ where: { id: { in: items.map((i) => i.userId) } }, select: { id: true, language: true } })).map((u) => [u.id, u.language]));
+    await this.push.sendToUsers(items.map((i) => {
+      const en = langs.get(i.userId) === 'en';
+      return { userId: i.userId, message: { title: en ? i.titleEn : i.titleHi, body: en ? i.bodyEn : i.bodyHi, data: { kind, ...(data ?? {}) } } };
+    }));
+  }
+
+  // ------------------------------------------------------------------ phones (FCM tokens)
+  async registerDevice(userId: string, token: string, platform: string) {
+    // a token belongs to whoever is signed in on that phone now
+    await this.prisma.deviceToken.upsert({ where: { token }, create: { userId, token, platform }, update: { userId, platform, lastSeenAt: this.clock.now() } });
+  }
+
+  async unregisterDevice(userId: string, token: string) {
+    await this.prisma.deviceToken.deleteMany({ where: { userId, token } });
   }
 
   private async overCap(userId: string) {

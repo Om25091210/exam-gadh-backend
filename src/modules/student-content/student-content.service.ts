@@ -211,10 +211,11 @@ export class StudentContentService {
     if (!dq) return { date: today, available: false };
     const test = await this.prisma.test.findFirst({ where: { id: dq.testId, archived: false, publishedVersionId: { not: null } } });
     if (!test) return { date: today, available: false };
-    const [v, mine] = await Promise.all([
+    const [paid, v, mine] = await Promise.all([
+      this.access.hasPaidAccess(userId),
       this.prisma.testVersion.findUniqueOrThrow({ where: { id: test.publishedVersionId! }, select: { questionCount: true, durationMin: true, maxScore: true } }),
       this.prisma.attemptResult.findFirst({ where: { userId, version: { testId: test.id } }, orderBy: { submittedAt: 'desc' }, select: { attemptId: true, score: true, maxScore: true } }),
     ]);
-    return { date: today, available: true, test: { id: test.id, titleEn: test.titleEn, titleHi: test.titleHi, ...v }, done: !!mine, result: mine };
+    return { date: today, available: true, test: { id: test.id, titleEn: test.titleEn, titleHi: test.titleHi, ...v }, done: !!mine, result: mine, locked: !paid };
   }
 }

@@ -39,6 +39,10 @@ export class AttemptsService {
     if (!(await this.access.canAccess(userId, test.access, test.examId))) {
       throw new ApiError(403, 'PAYMENT_REQUIRED', 'A paid plan is required for this test');
     }
+    // the daily quiz is a premium perk: free students are told about it, but need a plan to attempt it
+    if ((await this.prisma.dailyQuiz.count({ where: { testId } })) > 0 && !(await this.access.hasPaidAccess(userId))) {
+      throw new ApiError(403, 'PAYMENT_REQUIRED', 'The daily quiz is for premium members');
+    }
     const now = this.clock.now();
 
     // A running attempt wins, even if the test was re-published meanwhile (it keeps its own frozen version).

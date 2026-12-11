@@ -7,6 +7,17 @@ import { NotificationsService } from './notifications.service';
 const DAY = 86_400_000;
 const BATCH = 500;
 
+/** The 10 AM (IST) message, one per weekday: battle first, then the other things worth opening the app for. `screen` is where a tap lands. */
+export const MORNING_MESSAGES: Array<{ screen: string; titleEn: string; titleHi: string; bodyEn: string; bodyHi: string }> = [
+  { screen: 'battle', titleEn: '⚔️ Ready for a battle?', titleHi: '⚔️ बैटल के लिए तैयार?', bodyEn: 'Take on another aspirant in a 10-question face-off and climb the board.', bodyHi: 'दूसरे अभ्यर्थी से 10 प्रश्नों का मुकाबला करें और बोर्ड में ऊपर चढ़ें।' },
+  { screen: 'planner', titleEn: '📚 Your study plan is waiting', titleHi: '📚 आपका अध्ययन प्लान इंतज़ार कर रहा है', bodyEn: "Open today's plan and finish your first block before noon.", bodyHi: 'आज का प्लान खोलें और दोपहर से पहले पहला ब्लॉक पूरा करें।' },
+  { screen: 'current-affairs', titleEn: '📰 Today in Current Affairs', titleHi: '📰 आज की करंट अफेयर्स', bodyEn: "Five minutes now saves an hour later. Read today's feed.", bodyHi: 'अभी पाँच मिनट, बाद में एक घंटे की बचत। आज की फ़ीड पढ़ें।' },
+  { screen: 'battle', titleEn: '🔥 Beat your best score', titleHi: '🔥 अपना सर्वश्रेष्ठ स्कोर पार करें', bodyEn: 'A quick battle is the fastest way to warm up your brain.', bodyHi: 'एक छोटा बैटल दिमाग को गर्म करने का सबसे तेज़ तरीका है।' },
+  { screen: 'tests', titleEn: '📝 Take a test today', titleHi: '📝 आज एक टेस्ट दें', bodyEn: 'Pick a subject test and see where you stand.', bodyHi: 'कोई विषय टेस्ट चुनें और अपनी स्थिति देखें।' },
+  { screen: 'mistakes', titleEn: '🧠 Fix yesterday’s mistakes', titleHi: '🧠 कल की गलतियाँ सुधारें', bodyEn: 'Revise your mistake log. The same question will not fool you twice.', bodyHi: 'अपनी गलतियों की सूची दोहराएँ। वही प्रश्न दोबारा नहीं फँसाएगा।' },
+  { screen: 'battle', titleEn: '🏆 Weekend battle round', titleHi: '🏆 वीकेंड बैटल राउंड', bodyEn: 'Challenge a friend or a bot and see who tops the leaderboard.', bodyHi: 'किसी दोस्त या बॉट को चुनौती दें और देखें लीडरबोर्ड में कौन आगे है।' },
+];
+
 /**
  * Periodic jobs that create reminders. Every notification carries a dedupe key, so running a job twice
  * (or on two servers) never notifies a student twice.
@@ -35,8 +46,33 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   async runOnce() {
-    const [results, expiring, live, study] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime()]);
-    return { results, expiring, live, study };
+    const [results, expiring, live, study, quiz, morning] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge()]);
+    return { results, expiring, live, study, quiz, morning };
+  }
+
+  /** "Today's daily quiz is live" to every active student: everyone is told, only premium members may attempt it. Once per quiz date. */
+  async announceDailyQuiz(date: string): Promise<number> {
+    return this.notifications.notifyAll('daily_quiz', {}, `dailyquiz:${date}`, { screen: 'daily-quiz', date });
+  }
+
+  /** Safety net for quizzes that were scheduled ahead: announce the moment their day starts (and for any missed announcement). */
+  async dailyQuizToday(): Promise<number> {
+    const today = istDateString(this.clock.now());
+    const dq = await this.prisma.dailyQuiz.findUnique({ where: { date: new Date(today) } });
+    if (!dq) return 0;
+    const live = await this.prisma.test.count({ where: { id: dq.testId, archived: false, publishedVersionId: { not: null } } });
+    return live ? this.announceDailyQuiz(today) : 0;
+  }
+
+  /** One message to everybody at 10 AM IST (the job also catches up until noon, e.g. after a restart). */
+  async morningNudge(): Promise<number> {
+    const now = this.clock.now();
+    const ist = new Date(now.getTime() + 5.5 * 3_600_000);
+    const hour = ist.getUTCHours();
+    if (hour < 10 || hour >= 12) return 0;
+    const m = MORNING_MESSAGES[ist.getUTCDay()];
+    const date = istDateString(now);
+    return this.notifications.notifyAll('morning_nudge', { titleEn: m.titleEn, titleHi: m.titleHi, bodyEn: m.bodyEn, bodyHi: m.bodyHi }, `morning:${date}`, { screen: m.screen });
   }
 
   /** "Your result is ready" for tests whose release time was in the future when the student submitted. */

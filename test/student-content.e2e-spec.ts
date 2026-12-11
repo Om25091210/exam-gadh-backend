@@ -219,7 +219,7 @@ describe('student: learning content', () => {
   describe('daily quiz', () => {
     it("shows today's quiz (IST day), then marks it done after an attempt", async () => {
       const admin = await signedInAdmin(app, prisma, clock, 'ADMIN');
-      const s = await student();
+      const s = await student('stu', true);
       expect((await http().get('/v1/daily-quiz').set(s.h).expect(200)).body.available).toBe(false);
       const t = await makeTest(prisma, { n: 3, title: 'Daily 10', kind: 'mock' });
       const today = istDateString(clock.now());

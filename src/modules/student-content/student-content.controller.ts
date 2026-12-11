@@ -1,3 +1,4 @@
+import { NotificationJobs } from '../notifications/notification-jobs';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -119,7 +120,7 @@ const dailyBody = z.object({ testId: z.string().uuid() });
 
 @AdminController('daily-quiz')
 export class AdminDailyQuizController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly jobs: NotificationJobs) {}
 
   /** Choose which published test is the quiz for a given (IST) day. */
   @Put(':date')
@@ -129,7 +130,10 @@ export class AdminDailyQuizController {
     const t = await this.prisma.test.findFirst({ where: { id: b.testId, archived: false, publishedVersionId: { not: null }, ownerUserId: null } });
     if (!t) throw notFound('Published test');
     await this.prisma.dailyQuiz.upsert({ where: { date: new Date(date) }, create: { date: new Date(date), testId: b.testId }, update: { testId: b.testId } });
-    return { date, testId: b.testId, today: istDateString(new Date()) };
+    const today = istDateString(new Date());
+    // a quiz for today (or one added late) is announced at once; one for a later day is announced when that day starts
+    if (date === today) void this.jobs.announceDailyQuiz(date).catch(() => undefined);
+    return { date, testId: b.testId, today };
   }
 
   @Get()
