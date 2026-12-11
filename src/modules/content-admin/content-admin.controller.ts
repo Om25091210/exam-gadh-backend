@@ -70,7 +70,7 @@ const documentBody = z.object({
   examId: z.string().min(2).max(40).nullable().optional(),
   stage: z.enum(['prelims', 'mains', 'both']),
   lang: z.enum(['en', 'hi']).nullable().optional(),
-  category: z.enum(['book', 'current_affairs']),
+  category: z.enum(['book', 'current_affairs', 'interview']),
   area: areaSchema.nullable().optional(),
   sort: z.number().int().min(0).max(100000),
 });

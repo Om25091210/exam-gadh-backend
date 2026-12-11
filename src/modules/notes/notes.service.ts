@@ -43,7 +43,7 @@ export class NotesService {
       this.prisma.exam.findMany({ where: { active: true }, orderBy: { sort: 'asc' }, select: { id: true, shortEn: true, shortHi: true } }),
     ]);
     // current affairs live in their own section; the notes library shows books and guides only
-    const inLang = subjects.filter((s) => s.category !== 'current_affairs' && (!f.lang || !s.lang || s.lang === f.lang));
+    const inLang = subjects.filter((s) => s.category === 'book' && (!f.lang || !s.lang || s.lang === f.lang));
     const examIds = new Set(inLang.map((s) => s.examId).filter(Boolean) as string[]);
     const exams = examRows.filter((e) => examIds.has(e.id));
     const exam = f.exam && exams.some((e) => e.id === f.exam) ? f.exam : exams[0]?.id;
@@ -67,6 +67,46 @@ export class NotesService {
       })
       .filter((s) => s.topics.length > 0);
     return { exams, exam: exam ?? null, stages, stage: stage ?? null, areas, area, subjects: out, premium: paid, freeSections };
+  }
+
+  /** Interview notes: the documents of category "interview" in the student's language, with their chapters. */
+  async interviewNotes(userId: string, f: { lang?: 'en' | 'hi' }) {
+    const [subjects, rows, done] = await Promise.all([
+      this.prisma.subject.findMany({ where: { category: 'interview', notes: { some: { published: true } } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
+      this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; part: string; blurb: string; sections: number; chars: number }>>`
+        SELECT "id", "subjectCode", "titleEn", "titleHi", "access", "part", "blurb", jsonb_array_length("sections")::int AS sections, length("sections"::text)::int AS chars
+        FROM "Note" WHERE "published" = true AND "subjectCode" IN (SELECT code FROM "Subject" WHERE category = 'interview') ORDER BY "sort", "id"`,
+      this.prisma.noteRead.findMany({ where: { userId }, select: { noteId: true } }),
+    ]);
+    const finished = new Set(done.map((d) => d.noteId));
+    const out = subjects
+      .filter((s) => !f.lang || !s.lang || s.lang === f.lang)
+      .map((s) => {
+        const topics = rows.filter((n) => n.subjectCode === s.code).map((n) => ({ id: n.id, titleEn: n.titleEn, titleHi: n.titleHi, access: n.access, part: n.part, blurb: n.blurb, sectionCount: n.sections, readMinutes: minutes(n.chars), completed: finished.has(n.id) }));
+        return { code: s.code, nameEn: s.nameEn, nameHi: s.nameHi, category: s.category, lang: s.lang, area: s.area, topics, completedCount: topics.filter((t) => t.completed).length };
+      })
+      .filter((s) => s.topics.length > 0);
+    return { subjects: out };
+  }
+
+  /**
+   * Search every note by chapter title, subject name or part heading first, then by the text inside
+   * (section titles and paragraphs). Interview notes are included; current-affairs digests are not (they have their own search).
+   */
+  async search(userId: string, f: { q: string; lang?: 'en' | 'hi' }) {
+    const like = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const rows = await this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; part: string; nameEn: string; nameHi: string; category: string; lang: string | null; rank: number }>>`
+      SELECT n."id", n."subjectCode", n."titleEn", n."titleHi", n."access", n."part", s."nameEn", s."nameHi", s."category", s."lang",
+        CASE WHEN n."titleEn" ILIKE ${like} OR n."titleHi" ILIKE ${like} THEN 0
+             WHEN s."nameEn" ILIKE ${like} OR s."nameHi" ILIKE ${like} OR n."part" ILIKE ${like} OR n."blurb" ILIKE ${like} THEN 1
+             ELSE 2 END AS rank
+      FROM "Note" n JOIN "Subject" s ON s."code" = n."subjectCode"
+      WHERE n."published" = true AND s."category" IN ('book', 'interview')
+        AND (${f.lang ?? null}::text IS NULL OR s."lang" IS NULL OR s."lang" = ${f.lang ?? null})
+        AND (n."titleEn" ILIKE ${like} OR n."titleHi" ILIKE ${like} OR s."nameEn" ILIKE ${like} OR s."nameHi" ILIKE ${like} OR n."part" ILIKE ${like} OR n."blurb" ILIKE ${like} OR n."sections"::text ILIKE ${like})
+      ORDER BY rank, s."sort", n."sort", n."id" LIMIT 40`;
+    const read = new Set((await this.prisma.noteRead.findMany({ where: { userId, noteId: { in: rows.map((r) => r.id) } }, select: { noteId: true } })).map((r) => r.noteId));
+    return { items: rows.map((r) => ({ id: r.id, subjectCode: r.subjectCode, titleEn: r.titleEn, titleHi: r.titleHi, access: r.access, part: r.part, subjectEn: r.nameEn, subjectHi: r.nameHi, category: r.category, inTitle: r.rank < 2, completed: read.has(r.id) })) };
   }
 
   /**

@@ -7,6 +7,7 @@ import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { NotesService } from './notes.service';
 
 const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional(), area: z.string().max(20).optional() });
+const searchQuery = z.object({ q: z.string().trim().min(2).max(60), lang: z.enum(['en', 'hi']).optional() });
 const caQuery = z.object({ lang: z.enum(['en', 'hi']).optional() });
 
 @ApiTags('notes')
@@ -20,6 +21,18 @@ export class NotesController {
   @Get('library/notes')
   library(@CurrentUser() u: AuthUser, @Query(zod(libraryQuery)) q: z.infer<typeof libraryQuery>) {
     return this.svc.library(u.id, q);
+  }
+
+  /** Interview notes (their own tab). */
+  @Get('library/interview')
+  interview(@CurrentUser() u: AuthUser, @Query(zod(caQuery)) q: z.infer<typeof caQuery>) {
+    return this.svc.interviewNotes(u.id, q);
+  }
+
+  /** Find any subject, chapter or word in the notes. */
+  @Get('library/notes/search')
+  search(@CurrentUser() u: AuthUser, @Query(zod(searchQuery)) q: z.infer<typeof searchQuery>) {
+    return this.svc.search(u.id, q);
   }
 
   /** The current-affairs section: Chhattisgarh and India, each with topic-wise notes and one note per month. */

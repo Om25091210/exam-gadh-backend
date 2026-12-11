@@ -58,6 +58,8 @@ describe('self-serve study planner', () => {
 
   it('keeps one active plan, and mains plans use the mains notes', async () => {
     const s = await student();
+    await prisma.plan.create({ data: { id: 'pro', nameEn: 'Pro', nameHi: 'Pro', prices: { '3': 399 } } });
+    await prisma.entitlement.create({ data: { userId: s.id, planId: 'pro', endsAt: new Date(Date.now() + 86_400_000), source: 'admin' } });
     await http().post('/v1/planner').set(s.h).send(body()).expect(201);
     const m = (await http().post('/v1/planner').set(s.h).send(body({ stage: 'mains' })).expect(201)).body;
     expect(m.plan.stage).toBe('mains');
@@ -139,5 +141,25 @@ describe('self-serve study planner', () => {
     const task = await prisma.userStudyTask.findFirstOrThrow({ where: { userId: s.id, date: '2026-12-14' }, orderBy: { startMin: 'asc' } });
     clock.set(new Date(Date.UTC(2026, 11, 14, 0, 0) + (task.startMin - 330) * 60_000));
     expect(await app.get(NotificationJobs).studyTime()).toBe(0);
+  });
+
+  it('free students plan once with one change; premium students get 5 plans and 3 changes each', async () => {
+    const s = await student();
+    const made = (await http().post('/v1/planner').set(s.h).send(body()).expect(201)).body;
+    expect(made.limits).toMatchObject({ premium: false, plansUsed: 1, plansMax: 1, editsUsed: 0, editsMax: 1 });
+    await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 2 }).expect(200);
+    const blocked = await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 5 }).expect(403);
+    expect(blocked.body.error.code).toBe('EDIT_LIMIT_REACHED');
+    // deleting does not give the free plan back
+    await http().delete('/v1/planner').set(s.h).expect(200);
+    expect((await http().post('/v1/planner').set(s.h).send(body()).expect(403)).body.error.code).toBe('PLAN_LIMIT_REACHED');
+    expect((await http().get('/v1/planner/options').set(s.h).expect(200)).body.limits).toMatchObject({ plansUsed: 1, plansMax: 1 });
+
+    await prisma.plan.create({ data: { id: 'pro', nameEn: 'Pro', nameHi: 'Pro', prices: { '3': 399 } } });
+    await prisma.entitlement.create({ data: { userId: s.id, planId: 'pro', endsAt: new Date(Date.now() + 86_400_000), source: 'admin' } });
+    for (let i = 0; i < 4; i++) await http().post('/v1/planner').set(s.h).send(body()).expect(201);
+    expect((await http().post('/v1/planner').set(s.h).send(body()).expect(403)).body.error.code).toBe('PLAN_LIMIT_REACHED');
+    for (let i = 0; i < 3; i++) await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 2 + i }).expect(200);
+    expect((await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 9 }).expect(403)).body.error.code).toBe('EDIT_LIMIT_REACHED');
   });
 });

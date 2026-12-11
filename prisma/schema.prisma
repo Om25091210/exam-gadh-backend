@@ -1162,6 +1162,7 @@ model UserStudyPlan {
   workEndMin   Int?
   window       String    @default("evening")
   level        String    @default("intermediate")
+  editCount    Int       @default(0)
   remindersOn  Boolean   @default(true)
   wakeAlarmOn  Boolean   @default(true)
   subjectBias  Json      @default("{}") // subjectCode -> -1 | 0 | 1

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { badRequest, notFound } from '../../common/api-error';
+import { AccessService } from '../../access/access.service';
+import { ApiError, badRequest, notFound } from '../../common/api-error';
 import { Clock } from '../../common/clock';
 import { istDateString } from '../../common/ist';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -37,6 +38,11 @@ export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/)
 export const dayQuery = z.object({ date: ymd.optional() });
 export const moveBody = z.object({ date: ymd, startMin: minute.optional() });
 
+const FREE_PLANS = 1;
+const FREE_EDITS = 1;
+const PREMIUM_PLANS = 5;
+const PREMIUM_EDITS = 3;
+
 type Plan = Prisma.UserStudyPlanGetPayload<object>;
 const istMinutes = (d: Date) => Math.floor(((d.getTime() + 5.5 * 3_600_000) % 86_400_000) / 60_000);
 
@@ -45,7 +51,17 @@ export class StudyPlannerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
+    private readonly access: AccessService,
   ) {}
+
+  /** Free students plan once and may change that plan once; paid students get 5 plans with 3 changes each. */
+  async limits(userId: string, plan?: { editCount: number } | null) {
+    const premium = await this.access.hasPaidAccess(userId);
+    const plansMax = premium ? PREMIUM_PLANS : FREE_PLANS;
+    const editsMax = premium ? PREMIUM_EDITS : FREE_EDITS;
+    const plansUsed = await this.prisma.userStudyPlan.count({ where: { userId } });
+    return { premium, plansUsed, plansMax, editsUsed: plan?.editCount ?? 0, editsMax };
+  }
 
   // ---------------------------------------------------------------- options (stages come from the database)
   async options(userId: string) {
@@ -59,7 +75,7 @@ export class StudyPlannerService {
       if (e.hasMains || e.papers.some((p) => p.stage === 'mains')) stages.push({ stage: 'mains', items: (await this.syllabus(e.id, 'mains', userId, 'hi')).length });
       out.push({ id: e.id, nameEn: e.nameEn, nameHi: e.nameHi, shortEn: e.shortEn, shortHi: e.shortHi, stages });
     }
-    return { targetExam: user?.targetExam ?? null, exams: out };
+    return { targetExam: user?.targetExam ?? null, exams: out, limits: await this.limits(userId) };
   }
 
   /** Syllabus of an exam stage: the subjects linked to its papers, else the test chapters (prelims) / mains note chapters (mains). */
@@ -110,6 +126,8 @@ export class StudyPlannerService {
   }
 
   async create(userId: string, b: z.infer<typeof createBody>) {
+    const lim = await this.limits(userId);
+    if (lim.plansUsed >= lim.plansMax) throw new ApiError(403, 'PLAN_LIMIT_REACHED', 'You have used all your study plans', lim);
     const exam = await this.prisma.exam.findFirst({ where: { id: b.examId, active: true }, select: { id: true, hasMains: true } });
     if (!exam) throw notFound('Exam');
     const opts = await this.options(userId);
@@ -160,6 +178,8 @@ export class StudyPlannerService {
 
   async update(userId: string, b: z.infer<typeof updateBody>) {
     const p = await this.active(userId);
+    const lim = await this.limits(userId, p);
+    if (p.editCount >= lim.editsMax) throw new ApiError(403, 'EDIT_LIMIT_REACHED', 'You have used all changes for this plan', lim);
     const merged = { wakeMin: b.wakeMin ?? p.wakeMin, bedMin: b.bedMin ?? p.bedMin, workStartMin: b.workStartMin === undefined ? p.workStartMin : b.workStartMin, workEndMin: b.workEndMin === undefined ? p.workEndMin : b.workEndMin };
     const probs = checkRoutine as unknown as (v: typeof merged, c: z.RefinementCtx) => void;
     const issues: string[] = [];
@@ -172,7 +192,7 @@ export class StudyPlannerService {
       data: {
         hoursPerDay: b.hoursPerDay, studyDays: b.studyDays ? [...new Set(b.studyDays)].sort() : undefined, wakeMin: b.wakeMin, bedMin: b.bedMin,
         workStartMin: merged.workStartMin, workEndMin: merged.workEndMin, window: b.window, level: b.level, remindersOn: b.remindersOn, wakeAlarmOn: b.wakeAlarmOn,
-        examDate: b.examDate === undefined ? undefined : b.examDate, subjectBias: b.subjectBias,
+        examDate: b.examDate === undefined ? undefined : b.examDate, subjectBias: b.subjectBias, editCount: { increment: 1 },
       },
     });
     await this.rebuild(updated);
@@ -224,6 +244,7 @@ export class StudyPlannerService {
     const doneToday = todayTasks.filter((t) => t.status === 'done').length;
     return {
       plan: this.planView(p),
+      limits: await this.limits(userId, p),
       exam,
       today,
       daysLeft: p.examDate ? Math.max(0, Math.round((new Date(`${p.examDate}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86_400_000)) : null,

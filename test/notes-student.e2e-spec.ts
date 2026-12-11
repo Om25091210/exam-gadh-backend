@@ -46,4 +46,24 @@ describe('student notes: read and like', () => {
   it('requires sign-in', async () => {
     await http().get('/v1/notes').expect(401);
   });
+
+  it('searches notes by title, subject and text; interview notes live in their own list', async () => {
+    const h = await auth('a');
+    await t.prisma.subject.create({ data: { code: 'INTERVIEWEN', nameEn: 'Interview guide', nameHi: 'साक्षात्कार', category: 'interview', lang: 'en' } });
+    await t.prisma.note.create({ data: { id: 'iv1', subjectCode: 'INTERVIEWEN', titleEn: 'Introduce yourself', titleHi: 'अपना परिचय', sections: [], published: true } });
+    const byTitle = (await http().get('/v1/library/notes/search').query({ q: 'basics' }).set(h).expect(200)).body.items;
+    expect(byTitle.map((i: { id: string }) => i.id)).toEqual(['polity-basics']);
+    expect(byTitle[0].inTitle).toBe(true);
+    const bySubject = (await http().get('/v1/library/notes/search').query({ q: 'राजव्यवस्था' }).set(h).expect(200)).body.items;
+    expect(bySubject.length).toBeGreaterThanOrEqual(2);
+    const byText = (await http().get('/v1/library/notes/search').query({ q: 'supreme law' }).set(h).expect(200)).body.items;
+    expect(byText.some((i: { id: string; inTitle: boolean }) => i.id === 'polity-basics' && !i.inTitle)).toBe(true);
+    expect((await http().get('/v1/library/notes/search').query({ q: 'Introduce' }).set(h).expect(200)).body.items[0].category).toBe('interview');
+    await http().get('/v1/library/notes/search').query({ q: 'a' }).set(h).expect(400);
+    const lib = (await http().get('/v1/library/notes').query({ lang: 'en' }).set(h).expect(200)).body;
+    expect(lib.subjects.map((x: { code: string }) => x.code)).not.toContain('INTERVIEWEN');
+    const iv = (await http().get('/v1/library/interview').query({ lang: 'en' }).set(h).expect(200)).body;
+    expect(iv.subjects.map((x: { code: string }) => x.code)).toEqual(['INTERVIEWEN']);
+    expect((await http().get('/v1/library/interview').query({ lang: 'hi' }).set(h).expect(200)).body.subjects).toEqual([]);
+  });
 });
