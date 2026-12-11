@@ -180,7 +180,24 @@ describe('self-serve study planner', () => {
     expect(r.plan.stage).toBe('mains');
     const titles = (await prisma.userStudyTask.findMany({ where: { userId: s.id, type: 'study' }, select: { titleEn: true, subjectCode: true, refKind: true } }));
     expect(titles.every((t) => t.subjectCode === 'MAINS_P3' && t.refKind === 'syllabus')).toBe(true);
-    expect(titles.some((t) => t.titleEn.includes('History: Ancient India'))).toBe(true);
+    expect(titles.some((t) => t.titleEn.includes('History'))).toBe(true);
+    expect(titles.some((t) => t.titleEn.includes('Ancient India'))).toBe(false); // subject level, not chapter level
     expect(await prisma.userStudyTask.count({ where: { userId: s.id, titleEn: { contains: 'Chapter 1' } } })).toBe(0); // notes chapters are not used
+  });
+
+  it('plans the prelims stage from the official subjects (one item per subject)', async () => {
+    const s = await student();
+    const base = { examId: 'cgpsc', stage: 'prelims', paperCode: 'PRE_GS', paperNo: 1, paperEn: 'Paper 1: GS', paperHi: 'प्रश्न-पत्र 1', marks: 200, minutes: 120, partNo: 1, partEn: 'General Studies', partHi: 'सामान्य अध्ययन' };
+    await prisma.syllabusUnit.createMany({ data: [
+      { ...base, code: 'PRE-GS1', nameEn: 'History of India', nameHi: 'भारत का इतिहास', studyMin: 200, sort: 1 },
+      { ...base, code: 'PRE-GS2', nameEn: 'Indian Economy', nameHi: 'भारत की अर्थव्यवस्था', studyMin: 170, sort: 2 },
+    ] });
+    const r = (await http().post('/v1/planner').set(s.h).send(body({ stage: 'prelims' })).expect(201)).body;
+    expect(r.plan.stage).toBe('prelims');
+    const tasks = await prisma.userStudyTask.findMany({ where: { userId: s.id, type: 'study' }, select: { titleEn: true, subjectCode: true, refKind: true } });
+    expect(tasks.length).toBeGreaterThan(0);
+    expect(tasks.every((t) => t.refKind === 'syllabus' && ['PRE-GS1', 'PRE-GS2'].includes(t.subjectCode ?? ''))).toBe(true);
+    const subj = (await http().get('/v1/planner/subjects').set(s.h).expect(200)).body;
+    expect(JSON.stringify(subj)).toContain('Indian Economy');
   });
 });

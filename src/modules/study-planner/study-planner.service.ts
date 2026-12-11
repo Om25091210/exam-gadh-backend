@@ -86,6 +86,20 @@ export class StudyPlannerService {
       const s = stats.get(code);
       return s && s.attempted >= 5 ? Math.round((s.correct / s.attempted) * 100) : null;
     };
+    // the official syllabus of the stage, when loaded: subject level, never chapters.
+    // prelims: one item per syllabus subject; mains: one item per part (subject) of each paper
+    const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
+    if (units.length) {
+      if (stage === 'prelims') {
+        return units.map((u) => ({ code: `s:${u.code}`, subjectCode: u.code, subjectEn: u.nameEn, subjectHi: u.nameHi, nameEn: u.nameEn, nameHi: u.nameHi, baseMinutes: u.studyMin, accuracyPct: null, refKind: 'syllabus' as const, refId: u.id }));
+      }
+      const groups = new Map<string, typeof units>();
+      for (const u of units) groups.set(`${u.paperCode}:${u.partNo}`, [...(groups.get(`${u.paperCode}:${u.partNo}`) ?? []), u]);
+      return [...groups.values()].map((g) => {
+        const u = g[0];
+        return { code: `s:${u.paperCode}:${u.partNo}`, subjectCode: u.paperCode, subjectEn: u.paperEn, subjectHi: u.paperHi, nameEn: u.partEn, nameHi: u.partHi, baseMinutes: g.reduce((n, x) => n + x.studyMin, 0), accuracyPct: null, refKind: 'syllabus' as const, refId: u.id };
+      });
+    }
     const links = await this.prisma.paperSubject.findMany({ where: { paper: { examId, stage, active: true } }, select: { subjectCode: true } });
     const linked = [...new Set(links.map((l) => l.subjectCode))];
     if (stage === 'prelims' || linked.length) {
@@ -99,11 +113,6 @@ export class StudyPlannerService {
           .sort((a, b) => a.subject.sort - b.subject.sort || a.subjectCode.localeCompare(b.subjectCode) || a.sort - b.sort)
           .map((t) => ({ code: t.code, subjectCode: t.subjectCode, subjectEn: t.subject.nameEn, subjectHi: t.subject.nameHi, nameEn: t.nameEn, nameHi: t.nameHi, baseMinutes: Math.round(Math.min(150, Math.max(45, 90 * t.weight)) / 5) * 5, accuracyPct: acc(t.code), refKind: 'topic' as const, refId: t.code }));
       }
-    }
-    // the official syllabus of the stage, when it has been loaded: one item per study unit
-    const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
-    if (units.length) {
-      return units.map((u) => ({ code: `s:${u.code}`, subjectCode: u.paperCode, subjectEn: u.paperEn, subjectHi: u.paperHi, nameEn: `${u.partEn}: ${u.nameEn}`, nameHi: `${u.partHi}: ${u.nameHi}`, baseMinutes: u.studyMin, accuracyPct: null, refKind: 'syllabus' as const, refId: u.id }));
     }
     // otherwise: chapters of the published notes books for this exam
     const notes = await this.prisma.note.findMany({
@@ -121,7 +130,7 @@ export class StudyPlannerService {
   /** The official syllabus of an exam stage, paper by paper, with the notes book of each paper when there is one. */
   async officialSyllabus(examId: string, stage: 'prelims' | 'mains', lang: string) {
     const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
-    const codes = [...new Set(units.map((u) => u.paperNo))].flatMap((n) => [`MAINS${n}EN`, `MAINS${n}HI`]);
+    const codes = stage !== 'mains' ? [] : [...new Set(units.map((u) => u.paperNo))].flatMap((n) => [`MAINS${n}EN`, `MAINS${n}HI`]);
     const docs = new Set((await this.prisma.subject.findMany({ where: { code: { in: codes }, notes: { some: { published: true } } }, select: { code: true } })).map((d) => d.code));
     const papers = new Map<string, { paperCode: string; paperNo: number; paperEn: string; paperHi: string; noteEn: string; noteHi: string; marks: number; minutes: number; notesCode: string | null; parts: Map<number, { partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }> }>();
     for (const u of units) {

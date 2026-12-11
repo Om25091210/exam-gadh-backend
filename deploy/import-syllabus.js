@@ -29,7 +29,8 @@ async function load() {
     const gone = await prisma.syllabusUnit.deleteMany({ where: { examId: d.examId, stage: d.stage, code: { notIn: rows.map((r) => r.code) } } });
     // pattern: one ExamPaper per written paper (mains) so the pattern screen can list them
     let papers = 0;
-    for (const p of d.papers) {
+    // prelims papers (PRE_GS / PRE_CSAT) already exist with their real question counts: never overwrite them
+    for (const p of d.stage === 'mains' ? d.papers : []) {
       const data = { examId: d.examId, code: p.code, stage: d.stage, nameEn: p.en, nameHi: p.hi, questionCount: 0, totalMarks: p.marks ?? 0, durationMin: p.minutes ?? 0, correctMarks: 0, negativeFraction: 0, sort: 100 + p.no, active: true, countsTowardMerit: true };
       await prisma.examPaper.upsert({ where: { examId_code: { examId: d.examId, code: p.code } }, update: data, create: { id: `${d.examId}_${p.code}`.toLowerCase(), ...data } });
       papers++;

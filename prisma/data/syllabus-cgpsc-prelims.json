@@ -1,0 +1,236 @@
+{
+ "examId": "002",
+ "stage": "prelims",
+ "source": "CGPSC State Service Examination 2024 advertisement, Annexure-I & II (as amended 13 Feb 2019)",
+ "papers": [
+  {
+   "code": "PRE_GS",
+   "no": 1,
+   "en": "Paper 1: General Studies",
+   "hi": "प्रश्न-पत्र 1: सामान्य अध्ययन",
+   "marks": 200,
+   "minutes": 120,
+   "noteEn": "100 questions, 200 marks, 2 hours. 50 questions each from Part 1 (General Studies) and Part 2 (Chhattisgarh GK), 2 marks each; 1/3 negative marking. The Mains merit list is made from this paper.",
+   "noteHi": "100 प्रश्न, 200 अंक, 2 घंटे। भाग-1 (सामान्य अध्ययन) व भाग-2 (छत्तीसगढ़ का सामान्य ज्ञान) से 50-50 प्रश्न, प्रत्येक 2 अंक; गलत उत्तर पर 1/3 अंक कटेंगे। मुख्य परीक्षा की सूची इसी प्रश्न-पत्र से बनती है।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "General Studies",
+     "hi": "सामान्य अध्ययन",
+     "units": [
+      {
+       "code": "PRE-GS1",
+       "en": "History of India and Indian National Movement",
+       "hi": "भारत का इतिहास एवं भारत का स्वतंत्रता आंदोलन",
+       "dEn": "",
+       "dHi": "",
+       "min": 200
+      },
+      {
+       "code": "PRE-GS2",
+       "en": "Physical, Social & Economic Geography of India",
+       "hi": "भारत का भौतिक, सामाजिक एवं आर्थिक भूगोल",
+       "dEn": "",
+       "dHi": "",
+       "min": 180
+      },
+      {
+       "code": "PRE-GS3",
+       "en": "Constitution of India & Polity",
+       "hi": "भारत का संविधान एवं राज्य व्यवस्था",
+       "dEn": "",
+       "dHi": "",
+       "min": 180
+      },
+      {
+       "code": "PRE-GS4",
+       "en": "Indian Economy",
+       "hi": "भारत की अर्थव्यवस्था",
+       "dEn": "",
+       "dHi": "",
+       "min": 170
+      },
+      {
+       "code": "PRE-GS5",
+       "en": "General Science & Technology",
+       "hi": "सामान्य विज्ञान एवं प्रौद्योगिकी",
+       "dEn": "",
+       "dHi": "",
+       "min": 170
+      },
+      {
+       "code": "PRE-GS6",
+       "en": "Indian Philosophy, Art, Literature & Culture",
+       "hi": "भारतीय दर्शन, कला साहित्य एवं संस्कृति",
+       "dEn": "",
+       "dHi": "",
+       "min": 120
+      },
+      {
+       "code": "PRE-GS7",
+       "en": "Current Affairs & Sports",
+       "hi": "समसामयिक घटनाएं एवं खेल",
+       "dEn": "",
+       "dHi": "",
+       "min": 120
+      },
+      {
+       "code": "PRE-GS8",
+       "en": "Environment",
+       "hi": "पर्यावरण",
+       "dEn": "",
+       "dHi": "",
+       "min": 100
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "General Knowledge of Chhattisgarh",
+     "hi": "छत्तीसगढ़ का सामान्य ज्ञान",
+     "units": [
+      {
+       "code": "PRE-CG1",
+       "en": "Chhattisgarh: History & Freedom Movement",
+       "hi": "छत्तीसगढ़: इतिहास एवं स्वतंत्रता आंदोलन",
+       "dEn": "History of Chhattisgarh and its contribution in the freedom movement.",
+       "dHi": "छत्तीसगढ़ का इतिहास एवं स्वतंत्रता आंदोलन में छत्तीसगढ़ का योगदान।",
+       "min": 150
+      },
+      {
+       "code": "PRE-CG2",
+       "en": "Chhattisgarh: Geography, Climate, Census, Archaeological & Tourist Centres",
+       "hi": "छत्तीसगढ़: भूगोल, जलवायु, जनगणना, पुरातात्विक एवं पर्यटन केंद्र",
+       "dEn": "Geography, climate, physical status, census, archaeological and tourist centres.",
+       "dHi": "भूगोल, जलवायु, भौतिक दशाएं, जनगणना, पुरातात्विक एवं पर्यटन केंद्र।",
+       "min": 150
+      },
+      {
+       "code": "PRE-CG3",
+       "en": "Chhattisgarh: Literature, Music, Dance, Art & Culture",
+       "hi": "छत्तीसगढ़: साहित्य, संगीत, नृत्य, कला एवं संस्कृति",
+       "dEn": "Literature, music, dance, art and culture, idioms and proverbs, janaula, hana.",
+       "dHi": "साहित्य, संगीत, नृत्य, कला एवं संस्कृति, जनऊला, मुहावरे, हाना एवं लोकोक्ति।",
+       "min": 110
+      },
+      {
+       "code": "PRE-CG4",
+       "en": "Chhattisgarh: Tribes, Traditions, Teej & Festivals",
+       "hi": "छत्तीसगढ़: जनजातियां, परंपराएं, तीज एवं त्यौहार",
+       "dEn": "Tribes, special traditions, Teej and festivals.",
+       "dHi": "जनजातियां, विशेष परंपराएं, तीज एवं त्यौहार।",
+       "min": 100
+      },
+      {
+       "code": "PRE-CG5",
+       "en": "Chhattisgarh: Economy, Forest & Agriculture",
+       "hi": "छत्तीसगढ़: अर्थव्यवस्था, वन एवं कृषि",
+       "dEn": "Economy, forest and agriculture.",
+       "dHi": "अर्थव्यवस्था, वन एवं कृषि।",
+       "min": 100
+      },
+      {
+       "code": "PRE-CG6",
+       "en": "Chhattisgarh: Administration, Local Government & Panchayati Raj",
+       "hi": "छत्तीसगढ़: प्रशासनिक ढांचा, स्थानीय शासन एवं पंचायती राज",
+       "dEn": "Administrative structure, local government and Panchayati Raj.",
+       "dHi": "प्रशासनिक ढांचा, स्थानीय शासन एवं पंचायती राज।",
+       "min": 90
+      },
+      {
+       "code": "PRE-CG7",
+       "en": "Chhattisgarh: Industry, Energy, Water & Minerals",
+       "hi": "छत्तीसगढ़: उद्योग, ऊर्जा, जल एवं खनिज संसाधन",
+       "dEn": "Industry, energy, water and mineral resources.",
+       "dHi": "उद्योग, ऊर्जा, जल एवं खनिज संसाधन।",
+       "min": 90
+      },
+      {
+       "code": "PRE-CG8",
+       "en": "Chhattisgarh: Current Affairs",
+       "hi": "छत्तीसगढ़: समसामयिक घटनाएं",
+       "dEn": "Current affairs of Chhattisgarh.",
+       "dHi": "छत्तीसगढ़ की समसामयिक घटनाएं।",
+       "min": 80
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "PRE_CSAT",
+   "no": 2,
+   "en": "Paper 2: Aptitude Test (CSAT)",
+   "hi": "प्रश्न-पत्र 2: योग्यता परीक्षा",
+   "marks": 200,
+   "minutes": 120,
+   "noteEn": "100 questions, 200 marks, 2 hours; qualifying only (33% general, 23% reserved); marks are not added to the merit list; 1/3 negative marking.",
+   "noteHi": "100 प्रश्न, 200 अंक, 2 घंटे; केवल अर्हकारी (अनारक्षित 33%, आरक्षित 23%); अंक मेरिट में नहीं जुड़ते; गलत उत्तर पर 1/3 अंक कटेंगे।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "Aptitude Test",
+     "hi": "योग्यता परीक्षा",
+     "units": [
+      {
+       "code": "PRE-CS1",
+       "en": "Interpersonal & Communication Skills",
+       "hi": "संचार कौशल सहित पारस्परिक कौशल",
+       "dEn": "",
+       "dHi": "",
+       "min": 60
+      },
+      {
+       "code": "PRE-CS2",
+       "en": "Logical Reasoning & Analytical Ability",
+       "hi": "तार्किक तर्क एवं विश्लेषणात्मक क्षमता",
+       "dEn": "",
+       "dHi": "",
+       "min": 100
+      },
+      {
+       "code": "PRE-CS3",
+       "en": "Decision Making & Problem Solving",
+       "hi": "निर्णय-निर्माण और समस्या निवारण",
+       "dEn": "",
+       "dHi": "",
+       "min": 60
+      },
+      {
+       "code": "PRE-CS4",
+       "en": "General Mental Ability",
+       "hi": "सामान्य मानसिक योग्यता",
+       "dEn": "",
+       "dHi": "",
+       "min": 80
+      },
+      {
+       "code": "PRE-CS5",
+       "en": "Basic Numeracy & Data Interpretation (Class X)",
+       "hi": "मूल संख्यात्मक कार्य एवं आंकड़ों की व्याख्या (कक्षा दसवीं)",
+       "dEn": "",
+       "dHi": "",
+       "min": 130
+      },
+      {
+       "code": "PRE-CS6",
+       "en": "Hindi Language (Class X)",
+       "hi": "हिन्दी भाषा ज्ञान (कक्षा दसवीं)",
+       "dEn": "",
+       "dHi": "",
+       "min": 60
+      },
+      {
+       "code": "PRE-CS7",
+       "en": "Chhattisgarhi Language",
+       "hi": "छत्तीसगढ़ी भाषा का ज्ञान",
+       "dEn": "",
+       "dHi": "",
+       "min": 50
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
