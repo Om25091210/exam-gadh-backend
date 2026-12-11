@@ -1,0 +1,655 @@
+{
+ "examId": "002",
+ "stage": "mains",
+ "source": "Chhattisgarh Rajpatra, 13 Feb 2019 (State Service Main Examination syllabus)",
+ "papers": [
+  {
+   "code": "MAINS_P1",
+   "no": 1,
+   "en": "Paper 1: Language",
+   "hi": "प्रश्न-पत्र 1: भाषा",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "3 hours, 200 marks, conventional type.",
+   "noteHi": "3 घंटे, 200 अंक, परंपरागत प्रकार।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "General Hindi",
+     "hi": "सामान्य हिन्दी",
+     "units": [
+      {
+       "code": "P1-1a",
+       "en": "Hindi: language sense and vocabulary",
+       "hi": "हिन्दी: भाषा-बोध और शब्द ज्ञान",
+       "dEn": "Comprehension, synonyms and antonyms, homophones, one word for a phrase, sandhi, samas, tatsam-tadbhav, word and sentence correction, prefixes and suffixes, idioms and proverbs.",
+       "dHi": "भाषा-बोध, पर्यायवाची-विलोम, समोच्चरित शब्द, वाक्यांश के लिए एक शब्द, संधि-विच्छेद, समास-विग्रह, तत्सम-तद्भव, शब्द व वाक्य शुद्धि, उपसर्ग-प्रत्यय, मुहावरे-लोकोक्ति।",
+       "min": 90
+      },
+      {
+       "code": "P1-1b",
+       "en": "Hindi literature history and Chhattisgarh writers",
+       "hi": "हिन्दी साहित्य का इतिहास और छत्तीसगढ़ के साहित्यकार",
+       "dEn": "Periods and naming of Hindi literature; writers of Chhattisgarh and their works; unseen passage, word pairs.",
+       "dHi": "हिन्दी साहित्य के इतिहास में काल विभाजन व नामकरण, छत्तीसगढ़ के साहित्यकार व उनकी रचनाएँ, अपठित गद्यांश, शब्द युग्म।",
+       "min": 90
+      },
+      {
+       "code": "P1-1c",
+       "en": "Hindi: writing skills and translation",
+       "hi": "हिन्दी: लेखन कौशल और अनुवाद",
+       "dEn": "Precis, proforma writing, advertisement, notices, circulars, endorsement, notification, noting, official letters, reports, journalism, Hindi-English translation.",
+       "dHi": "संक्षेपण, प्रारूप लेखन, विज्ञापन, प्रपत्र, परिपत्र, पृष्ठांकन, अधिसूचना, टिप्पणी लेखन, शासकीय पत्र, प्रतिवेदन, पत्रकारिता, अनुवाद।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "General English",
+     "hi": "General English",
+     "units": [
+      {
+       "code": "P1-2a",
+       "en": "English: grammar and usage",
+       "hi": "English: grammar and usage",
+       "dEn": "Re-arrangement and correction of sentences, synonyms, antonyms, fill in the blanks, spelling, vocabulary, idioms and phrases, tenses, prepositions, voice, parts of speech.",
+       "dHi": "वाक्यों का पुनर्क्रम व शुद्धि, पर्यायवाची-विलोम, रिक्त स्थान, वर्तनी, शब्दावली, मुहावरे, काल, पूर्वसर्ग, वाच्य, शब्दभेद।",
+       "min": 90
+      },
+      {
+       "code": "P1-2b",
+       "en": "English: comprehension and precis",
+       "hi": "English: comprehension and precis",
+       "dEn": "Reading comprehension passages and precis writing.",
+       "dHi": "अपठित गद्यांश (comprehension) और संक्षेपण (precis writing)।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "Chhattisgarhi language",
+     "hi": "छत्तीसगढ़ी भाषा",
+     "units": [
+      {
+       "code": "P1-3a",
+       "en": "Chhattisgarhi: language, history and literature",
+       "hi": "छत्तीसगढ़ी: भाषा, इतिहास और साहित्य",
+       "dEn": "Development and history of Chhattisgarhi, its literature and main writers, Rajbhasha Aayog, role of newspapers, radio and cinema, folk usage.",
+       "dHi": "छत्तीसगढ़ी भाषा का विकास व इतिहास, साहित्य व प्रमुख साहित्यकार, राजभाषा आयोग, समाचार पत्र-पत्रिकाओं-आकाशवाणी-सिनेमा की भूमिका, लोकव्यवहार।",
+       "min": 90
+      },
+      {
+       "code": "P1-3b",
+       "en": "Chhattisgarhi: grammar",
+       "hi": "छत्तीसगढ़ी: व्याकरण",
+       "dEn": "Noun, pronoun, adjective, verb, voice, indeclinable words, case, tense, gender, number, word formation, prefixes, suffixes, sandhi, samas, verb forms in tenses.",
+       "dHi": "संज्ञा, सर्वनाम, विशेषण, क्रिया, वाच्य, अव्यय, कारक, काल, लिंग, वचन, शब्द रचना, उपसर्ग-प्रत्यय, संधि, समास, क्रिया के काल रूप।",
+       "min": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P2",
+   "no": 2,
+   "en": "Paper 2: Essay",
+   "hi": "प्रश्न-पत्र 2: निबंध",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Four essays of about 750 words: two from international and national issues and two from Chhattisgarh issues, 50 marks each. Give reasons, present status with data, and solutions.",
+   "noteHi": "लगभग 750 शब्दों के चार निबंध: अंतर्राष्ट्रीय-राष्ट्रीय मुद्दों से दो और छत्तीसगढ़ के मुद्दों से दो, प्रत्येक 50 अंक। कारण, आँकड़ों सहित वर्तमान स्थिति और समाधान लिखें।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "International and national issues",
+     "hi": "अंतर्राष्ट्रीय एवं राष्ट्रीय स्तर के मुद्दे",
+     "units": [
+      {
+       "code": "P2-1a",
+       "en": "Essays: national and international issues",
+       "hi": "निबंध: राष्ट्रीय व अंतर्राष्ट्रीय मुद्दे",
+       "dEn": "Pick current issues, learn the problem-reason-present status with data-solution format and practise 750-word essays.",
+       "dHi": "समसामयिक मुद्दे चुनें, समस्या-कारण-आँकड़ों सहित वर्तमान स्थिति-समाधान का ढाँचा सीखें और 750 शब्दों के निबंध लिखने का अभ्यास करें।",
+       "min": 120
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "Chhattisgarh state level issues",
+     "hi": "छत्तीसगढ़ राज्य स्तर के मुद्दे",
+     "units": [
+      {
+       "code": "P2-2a",
+       "en": "Essays: Chhattisgarh issues",
+       "hi": "निबंध: छत्तीसगढ़ के मुद्दे",
+       "dEn": "State problems and solutions with data; practise 750-word essays.",
+       "dHi": "राज्य की समस्याएँ और आँकड़ों सहित समाधान; 750 शब्दों के निबंध का अभ्यास।",
+       "min": 120
+      },
+      {
+       "code": "P2-2b",
+       "en": "Essay structure and writing practice",
+       "hi": "निबंध की संरचना और लेखन अभ्यास",
+       "dEn": "Introduction, body, data and examples, balanced conclusion; time management for four essays in 3 hours.",
+       "dHi": "भूमिका, विषय-विस्तार, आँकड़े व उदाहरण, संतुलित निष्कर्ष; 3 घंटे में चार निबंध का समय प्रबंधन।",
+       "min": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P3",
+   "no": 3,
+   "en": "Paper 3: General Studies I",
+   "hi": "प्रश्न-पत्र 3: सामान्य अध्ययन I",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Sections: 22 questions x 2 marks (about 30 words) · 13 x 4 marks (about 60 words) · 8 x 8 marks (about 100 words) · 1 of 2 x 10 marks from Part 2 (about 125 words) · 1 of 2 from Part 1 and 1 of 2 from Part 3, 15 marks each (about 175 words). Answer in Hindi or English.",
+   "noteHi": "खण्ड: 22 प्रश्न x 2 अंक (लगभग 30 शब्द) · 13 x 4 अंक (लगभग 60 शब्द) · 8 x 8 अंक (लगभग 100 शब्द) · भाग-2 से 2 में से 1 प्रश्न, 10 अंक (लगभग 125 शब्द) · भाग-1 व भाग-3 से 2-2 में से 1-1 प्रश्न, 15 अंक (लगभग 175 शब्द)। उत्तर हिंदी या अंग्रेज़ी में।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "History of India",
+     "hi": "भारत का इतिहास",
+     "units": [
+      {
+       "code": "P3-1a",
+       "en": "Ancient India",
+       "hi": "प्राचीन भारत",
+       "dEn": "Pre-historic age, Indus civilization, Vedic civilization, Jainism and Buddhism, Magadh, Maurya, Sunga, Satavahana, Gupta-Vakataka art, architecture, literature and science, major dynasties of south India.",
+       "dHi": "प्रागैतिहासिक काल, सिंधु व वैदिक सभ्यता, जैन-बौद्ध धर्म, मगध साम्राज्य, मौर्य, शुंग, सातवाहन, गुप्त-वाकाटक काल में कला-स्थापत्य-साहित्य-विज्ञान, दक्षिण भारत के प्रमुख राजवंश।",
+       "min": 120
+      },
+      {
+       "code": "P3-1b",
+       "en": "Medieval India",
+       "hi": "मध्यकालीन भारत",
+       "dEn": "Sultanate and Mughal period, Vijayanagar, Bhakti and Sufi movements, regional literature, rise of the Marathas.",
+       "dHi": "सल्तनत व मुगल काल, विजयनगर राज्य, भक्ति आंदोलन, सूफीवाद, क्षेत्रीय भाषाओं में साहित्य, मराठों का उदय।",
+       "min": 100
+      },
+      {
+       "code": "P3-1c",
+       "en": "British rule: expansion and economy",
+       "hi": "ब्रिटिश शासन: विस्तार और अर्थव्यवस्था",
+       "dEn": "Europeans and British supremacy, wars and diplomacy, land revenue systems, decline of handicrafts, relations with princely states, administrative change, railways, industrialisation, constitutional development.",
+       "dHi": "यूरोपियों का आगमन, ब्रिटिश सर्वोच्चता, युद्ध व कूटनीति, भू-राजस्व व्यवस्थाएँ (स्थायी, रैयतवाड़ी, महालवाड़ी), हस्तशिल्प का पतन, रियासतों से संबंध, प्रशासनिक परिवर्तन, रेल-उद्योग, संवैधानिक विकास।",
+       "min": 120
+      },
+      {
+       "code": "P3-1d",
+       "en": "Reform movements and the Revolt of 1857",
+       "hi": "सुधार आंदोलन और 1857 की क्रांति",
+       "dEn": "Brahmo, Arya, Prarthana Samaj, Ramakrishna Mission, reforms among Dalits and Muslims, Aligarh movement, the Revolt of 1857.",
+       "dHi": "ब्रह्म समाज, आर्य समाज, प्रार्थना समाज, रामकृष्ण मिशन, दलित व मुस्लिम सुधार आंदोलन, अलीगढ़ आंदोलन, 1857 की क्रांति।",
+       "min": 90
+      },
+      {
+       "code": "P3-1e",
+       "en": "National movement and independence",
+       "hi": "राष्ट्रीय आंदोलन और स्वतंत्रता",
+       "dEn": "Rise of nationalism, Congress, partition of Bengal and Swadeshi, communalism, revolutionary movements, Home Rule, Gandhian movements, Quit India, workers, peasants and tribal movements, INA, independence, partition and merger of states.",
+       "dHi": "राष्ट्रवाद का उदय, कांग्रेस की स्थापना, बंगाल विभाजन-स्वदेशी, सांप्रदायिकता, क्रांतिकारी आंदोलन, होमरूल, गांधीवादी आंदोलन, भारत छोड़ो, मजदूर-किसान-आदिवासी आंदोलन, आज़ाद हिन्द फौज, स्वतंत्रता व विभाजन, रियासतों का विलीनीकरण।",
+       "min": 120
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "Constitution and Public Administration",
+     "hi": "संविधान एवं लोकप्रशासन",
+     "units": [
+      {
+       "code": "P3-2a",
+       "en": "Constitutional development and basic features",
+       "hi": "संवैधानिक विकास और मूल विशेषताएँ",
+       "dEn": "Constitutional development 1773-1950, making of the Constitution, preamble, fundamental rights and duties, directive principles, basic structure, amendments, emergency provisions.",
+       "dHi": "संवैधानिक विकास (1773-1950), संविधान निर्माण व विशेषताएँ, प्रस्तावना, मूल अधिकार-कर्तव्य, नीति निर्देशक तत्व, मूल ढाँचा, संशोधन, आपात उपबंध।",
+       "min": 120
+      },
+      {
+       "code": "P3-2b",
+       "en": "Union and state government, judiciary and centre-state relations",
+       "hi": "संघ-राज्य शासन, न्यायपालिका और केंद्र-राज्य संबंध",
+       "dEn": "Union and state executive, legislature, judiciary, PIL, judicial review and activism, Attorney General, Advocate General, centre-state relations, All India Services, UPSC and State PSC, Chhattisgarh government.",
+       "dHi": "संघ व राज्य की कार्यपालिका-व्यवस्थापिका-न्यायपालिका, जनहित याचिका, न्यायिक पुनर्विलोकन-सक्रियता, महान्यायवादी, महाधिवक्ता, केंद्र-राज्य संबंध, अखिल भारतीय सेवाएँ, संघ-राज्य लोक सेवा आयोग, छत्तीसगढ़ शासन।",
+       "min": 120
+      },
+      {
+       "code": "P3-2c",
+       "en": "Public administration: concepts and theory",
+       "hi": "लोक प्रशासन: अवधारणाएँ और सिद्धांत",
+       "dEn": "Meaning, scope and nature, public and private administration, new public administration, development and comparative administration, state versus market, rule of law, organisation, leadership, policy and decision making, coordination, delegation, communication, motivation.",
+       "dHi": "अर्थ, क्षेत्र, प्रकृति, लोक व निजी प्रशासन, नवीन लोक प्रशासन, विकास व तुलनात्मक प्रशासन, राज्य बनाम बाज़ार, विधि का शासन, संगठन-सिद्धांत, नेतृत्व, नीति निर्धारण, निर्णय निर्माण, समन्वय, प्रत्यायोजन, संचार, अभिप्रेरण।",
+       "min": 100
+      },
+      {
+       "code": "P3-2d",
+       "en": "Governance and administration in India",
+       "hi": "भारत में शासन और प्रशासन",
+       "dEn": "Administrative reforms, good governance, e-governance, bureaucracy, district administration, control over administration, Lokpal and Lok Ayukta, RTI, Panchayats and municipalities, parliamentary versus presidential, separation of powers, administrative structure of Chhattisgarh.",
+       "dHi": "प्रशासनिक सुधार, सुशासन, ई-गवर्नेंस, नौकरशाही, जिला प्रशासन, प्रशासन पर नियंत्रण, लोकपाल-लोक आयुक्त, सूचना का अधिकार, पंचायत व नगरपालिकाएँ, संसदीय-अध्यक्षात्मक शासन, शक्ति पृथक्करण, छत्तीसगढ़ का प्रशासनिक ढाँचा।",
+       "min": 100
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "History of Chhattisgarh",
+     "hi": "छत्तीसगढ़ का इतिहास",
+     "units": [
+      {
+       "code": "P3-3a",
+       "en": "Chhattisgarh: ancient to Gupta period and dynasties",
+       "hi": "छत्तीसगढ़: प्राचीन काल से गुप्त काल और राजवंश",
+       "dEn": "Pre-historic age, Vedic age to Gupta period, Rajarshitulya Kula, Nala, Sharabhpuriyas, Pandu, Somvanshi, Kalchuri and their administration.",
+       "dHi": "प्रागैतिहासिक काल, वैदिक युग से गुप्त काल, राजर्षितुल्य कुल, नल, शरभपुरीय, पांडु, सोमवंशी, कल्चुरी व उनका प्रशासन।",
+       "min": 100
+      },
+      {
+       "code": "P3-3b",
+       "en": "Chhattisgarh: Marathas, British, freedom movement and statehood",
+       "hi": "छत्तीसगढ़: मराठा, ब्रिटिश काल, स्वतंत्रता आंदोलन और राज्य निर्माण",
+       "dEn": "Marathas, British rule and protectorate, former states and zamindaris, Revolt of 1857, freedom movement, workers, peasants and tribal movements, formation of the state.",
+       "dHi": "मराठों के अधीन, ब्रिटिश संरक्षण, पूर्व रियासतें व जमींदारियाँ, 1857 की क्रांति, स्वतंत्रता आंदोलन, श्रमिक-कृषक-जनजातीय आंदोलन, राज्य का निर्माण।",
+       "min": 100
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P4",
+   "no": 4,
+   "en": "Paper 4: General Studies II",
+   "hi": "प्रश्न-पत्र 4: सामान्य अध्ययन II",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Sections: 22 questions x 2 marks (about 30 words) · 13 x 4 marks (about 60 words) · 8 x 8 marks (about 100 words) · 1 of 2 x 10 marks from Part 2 (about 125 words) · 1 of 2 from Part 1 and 1 of 2 from Part 3, 15 marks each (about 175 words). Answer in Hindi or English.",
+   "noteHi": "खण्ड: 22 प्रश्न x 2 अंक (लगभग 30 शब्द) · 13 x 4 अंक (लगभग 60 शब्द) · 8 x 8 अंक (लगभग 100 शब्द) · भाग-2 से 2 में से 1 प्रश्न, 10 अंक (लगभग 125 शब्द) · भाग-1 व भाग-3 से 2-2 में से 1-1 प्रश्न, 15 अंक (लगभग 175 शब्द)। उत्तर हिंदी या अंग्रेज़ी में।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "General Science",
+     "hi": "सामान्य विज्ञान",
+     "units": [
+      {
+       "code": "P4-1a",
+       "en": "Chemistry",
+       "hi": "रसायन विज्ञान",
+       "dEn": "Rate of reaction and equilibrium, metals and metallurgy, corrosion, alloys, non-metals, important organic compounds, polymers, soap and detergents.",
+       "dHi": "अभिक्रिया की दर व साम्य, धातुएँ व धातुकर्म, संक्षारण, मिश्र धातुएँ, अधातुएँ, महत्वपूर्ण कार्बनिक यौगिक, कृत्रिम बहुलक, साबुन व अपमार्जक।",
+       "min": 90
+      },
+      {
+       "code": "P4-1b",
+       "en": "Physics",
+       "hi": "भौतिक विज्ञान",
+       "dEn": "Light, reflection, mirrors and focal length, electricity, Ohm law, resistance, power, photoelectric effect, solar cell, PN junction and diode.",
+       "dHi": "प्रकाश व परावर्तन, दर्पण व फोकस दूरी, विद्युत धारा, ओम का नियम, प्रतिरोध, विद्युत शक्ति, प्रकाश विद्युत प्रभाव, सोलर सेल, P-N संधि, डायोड।",
+       "min": 90
+      },
+      {
+       "code": "P4-1c",
+       "en": "Biology: life processes",
+       "hi": "जीव विज्ञान: जैव प्रक्रियाएँ",
+       "dEn": "Transport, heart and blood, photosynthesis, respiration, digestion, nervous system, brain and spinal cord, hormones and endocrine glands.",
+       "dHi": "परिवहन, हृदय व रक्त, प्रकाश संश्लेषण, श्वसन, पाचन तंत्र, तंत्रिका तंत्र, मस्तिष्क व मेरुरज्जु, हार्मोन व अंतःस्रावी ग्रंथियाँ।",
+       "min": 90
+      },
+      {
+       "code": "P4-1d",
+       "en": "Biology: reproduction and heredity",
+       "hi": "जीव विज्ञान: प्रजनन और आनुवंशिकी",
+       "dEn": "Asexual and sexual reproduction, flower and pollination, human reproductive system, heredity, variation, chromosomes and DNA.",
+       "dHi": "अलैंगिक व लैंगिक प्रजनन, पुष्प संरचना व परागण, मानव प्रजनन तंत्र, आनुवंशिकता व विकास, गुणसूत्र व DNA।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "Aptitude Test, Logical Reasoning and Mental Ability",
+     "hi": "योग्यता परीक्षण, तार्किक योग्यता एवं बुद्धिमत्ता परीक्षण",
+     "units": [
+      {
+       "code": "P4-2a",
+       "en": "Number system, ratio and commercial mathematics",
+       "hi": "संख्या पद्धति, अनुपात और वाणिज्यिक गणित",
+       "dEn": "Rational numbers, ratio and proportion, banking and interest, income tax, factorisation, LCM and HCF, Vedic mathematics, Indian mathematicians.",
+       "dHi": "परिमेय संख्याएँ, अनुपात-समानुपात, बैंकिंग व ब्याज, आयकर, गुणनखंड, लघुत्तम-महत्तम, वैदिक गणित, भारतीय गणितज्ञ।",
+       "min": 90
+      },
+      {
+       "code": "P4-2b",
+       "en": "Applied maths and data interpretation",
+       "hi": "अनुप्रयुक्त गणित और आँकड़ों की व्याख्या",
+       "dEn": "Charts, graphs and tables, data sufficiency, mean-median-mode, probability, profit and loss, percentage, interest, averages, time-speed-distance, boats and streams.",
+       "dHi": "चार्ट-ग्राफ-तालिका, आँकड़ों की पर्याप्तता, माध्य-माध्यिका-बहुलक, प्रायिकता, लाभ-हानि, प्रतिशत, ब्याज, औसत, समय-गति-दूरी, नाव-धारा।",
+       "min": 90
+      },
+      {
+       "code": "P4-2c",
+       "en": "Logical reasoning and mental ability",
+       "hi": "तार्किक योग्यता और मानसिक क्षमता",
+       "dEn": "Analogy, odd one out, coding-decoding, relations, alphabet and figure series, mathematical operations, assertion and reason, situation reaction, general mental ability.",
+       "dHi": "सादृश्य, विषम शब्द, कोडिंग-डिकोडिंग, संबंध परीक्षण, वर्णमाला व आकृति श्रेणी, गणितीय संक्रियाएँ, कथन-कारण, स्थिति प्रतिक्रिया, सामान्य मानसिक योग्यता।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "Applied and Behavioural Science",
+     "hi": "एप्लाईड एवं व्यावहारिक विज्ञान",
+     "units": [
+      {
+       "code": "P4-3a",
+       "en": "Information technology and energy resources",
+       "hi": "सूचना प्रौद्योगिकी और ऊर्जा संसाधन",
+       "dEn": "IT in rural India, basic computer knowledge, computers in communication, software for growth, demand for energy, renewable and non-renewable sources, nuclear energy.",
+       "dHi": "ग्रामीण भारत में IT की भूमिका, कंप्यूटर का आधारभूत ज्ञान, संचार-प्रसारण में कंप्यूटर, सॉफ्टवेयर विकास, ऊर्जा की माँग, नवीकरणीय-अनवीकरणीय स्रोत, नाभिकीय ऊर्जा।",
+       "min": 90
+      },
+      {
+       "code": "P4-3b",
+       "en": "Science and technology in agriculture",
+       "hi": "कृषि में विज्ञान एवं प्रौद्योगिकी",
+       "dEn": "Origin of agriculture, progress of agricultural science, crop science, fertilisers, pest and disease control.",
+       "dHi": "कृषि का उद्भव, कृषि विज्ञान में प्रगति, फसल विज्ञान, उर्वरक, कीट व रोग नियंत्रण।",
+       "min": 90
+      },
+      {
+       "code": "P4-3c",
+       "en": "Bio-diversity and its conservation",
+       "hi": "जैव विविधता एवं संरक्षण",
+       "dEn": "Species and genetic diversity, bio-geographical classification of India, hotspots, threats, endangered and endemic species, in-situ and ex-situ conservation.",
+       "dHi": "जैव विविधता की परिभाषा, प्रजाति व आनुवंशिक विविधता, भारत का जैव-भौगोलिक वर्गीकरण, तप्त स्थल, खतरे, संकटापन्न व स्थानिक प्रजातियाँ, संस्थागत व असंस्थागत संरक्षण।",
+       "min": 90
+      },
+      {
+       "code": "P4-3d",
+       "en": "Environmental pollution and waste management",
+       "hi": "पर्यावरण प्रदूषण और अपशिष्ट प्रबंधन",
+       "dEn": "Air, water, marine, soil, noise, thermal and nuclear pollution; urban and industrial solid waste management.",
+       "dHi": "वायु, जल, समुद्री, मृदा, ध्वनि, तापीय व नाभिकीय प्रदूषण; नगरीय व औद्योगिक ठोस अपशिष्ट प्रबंधन।",
+       "min": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P5",
+   "no": 5,
+   "en": "Paper 5: General Studies III",
+   "hi": "प्रश्न-पत्र 5: सामान्य अध्ययन III",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Sections: 22 questions x 2 marks (about 30 words) · 13 x 4 marks (about 60 words) · 8 x 8 marks (about 100 words) · 1 of 2 x 10 marks from Part 2 (about 125 words) · 1 of 2 from Part 1 and 1 of 2 from Part 3, 15 marks each (about 175 words). Answer in Hindi or English.",
+   "noteHi": "खण्ड: 22 प्रश्न x 2 अंक (लगभग 30 शब्द) · 13 x 4 अंक (लगभग 60 शब्द) · 8 x 8 अंक (लगभग 100 शब्द) · भाग-2 से 2 में से 1 प्रश्न, 10 अंक (लगभग 125 शब्द) · भाग-1 व भाग-3 से 2-2 में से 1-1 प्रश्न, 15 अंक (लगभग 175 शब्द)। उत्तर हिंदी या अंग्रेज़ी में।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "Economy of India and Chhattisgarh",
+     "hi": "भारत एवं छत्तीसगढ़ की अर्थव्यवस्था",
+     "units": [
+      {
+       "code": "P5-1a",
+       "en": "Indian economy",
+       "hi": "भारतीय अर्थव्यवस्था",
+       "dEn": "National and per capita income, structural change, public and private sector, economic reforms, poverty and unemployment, monetary policy, banking, RBI, public revenue, expenditure, debt, fiscal deficit.",
+       "dHi": "राष्ट्रीय व प्रति व्यक्ति आय, संरचनात्मक परिवर्तन, सार्वजनिक-निजी क्षेत्र, आर्थिक सुधार, निर्धनता-बेरोजगारी, मौद्रिक नीति, बैंकिंग, रिज़र्व बैंक, सार्वजनिक राजस्व-व्यय-ऋण, राजकोषीय घाटा।",
+       "min": 120
+      },
+      {
+       "code": "P5-1b",
+       "en": "Economy of Chhattisgarh",
+       "hi": "छत्तीसगढ़ की अर्थव्यवस्था",
+       "dEn": "SC, ST, backward classes and minorities, literacy, occupational structure, women empowerment, child labour, rural development, state finance and budget, rural credit, co-operatives.",
+       "dHi": "अनुसूचित जाति-जनजाति, पिछड़ा वर्ग व अल्पसंख्यक, साक्षरता, व्यावसायिक संरचना, महिला सशक्तिकरण, बाल श्रम, ग्रामीण विकास, राज्य वित्त व बजट, ग्रामीण साख, सहकारिता।",
+       "min": 100
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "Geography of India",
+     "hi": "भारत का भूगोल",
+     "units": [
+      {
+       "code": "P5-2a",
+       "en": "India: physical geography",
+       "hi": "भारत: भौतिक भूगोल",
+       "dEn": "Location, geological structure, physical divisions, drainage, climate, soils, vegetation, forests and forest policy.",
+       "dHi": "स्थिति व विस्तार, भूगर्भिक संरचना, भौतिक विभाग, अपवाह तंत्र, जलवायु, मिट्टी, वनस्पति, वन नीति व संरक्षण।",
+       "min": 90
+      },
+      {
+       "code": "P5-2b",
+       "en": "India: human geography",
+       "hi": "भारत: मानवीय भूगोल",
+       "dEn": "Population, census, growth, density, birth, death and infant mortality rates, migration, literacy, occupational structure, urbanisation.",
+       "dHi": "जनसंख्या, जनगणना, वृद्धि, घनत्व, जन्म-मृत्यु-शिशु मृत्यु दर, प्रवास, साक्षरता, व्यावसायिक संरचना, नगरीकरण।",
+       "min": 90
+      },
+      {
+       "code": "P5-2c",
+       "en": "India: agriculture and irrigation",
+       "hi": "भारत: कृषि और सिंचाई",
+       "dEn": "Characteristics of agriculture, crops, irrigation and projects, modernisation, problems, green, white and blue revolutions.",
+       "dHi": "कृषि की विशेषताएँ, फसलें, सिंचाई साधन व परियोजनाएँ, कृषि का आधुनिकीकरण, समस्याएँ, हरित-श्वेत-नीली क्रांति।",
+       "min": 90
+      },
+      {
+       "code": "P5-2d",
+       "en": "India: minerals, energy and industries",
+       "hi": "भारत: खनिज, ऊर्जा और उद्योग",
+       "dEn": "Mineral distribution, coal, petroleum, thermal and nuclear energy, non-conventional energy, large, medium and small industries, agro, forest and mineral based industries.",
+       "dHi": "खनिज भंडार व वितरण, कोयला, पेट्रोलियम, तापीय व परमाणु ऊर्जा, गैर परंपरागत स्रोत, बड़े-मध्यम-लघु उद्योग, कृषि-वन-खनिज आधारित उद्योग।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "Geography of Chhattisgarh",
+     "hi": "छत्तीसगढ़ का भूगोल",
+     "units": [
+      {
+       "code": "P5-3a",
+       "en": "Chhattisgarh: physical and human geography",
+       "hi": "छत्तीसगढ़: भौतिक एवं मानवीय भूगोल",
+       "dEn": "Location, structure, physical divisions, drainage, climate, soil, vegetation, wildlife, national parks, forest policy, population, literacy, urbanisation, schedule tribe population.",
+       "dHi": "स्थिति, भूगर्भिक संरचना, भौतिक विभाग, अपवाह, जलवायु, मिट्टी, वनस्पति व वन्य जीवन, राष्ट्रीय उद्यान-अभयारण्य, वन नीति, जनसंख्या, साक्षरता, नगरीकरण, अनुसूचित जनजाति जनसंख्या।",
+       "min": 100
+      },
+      {
+       "code": "P5-3b",
+       "en": "Chhattisgarh: agriculture, minerals, industries and tourism",
+       "hi": "छत्तीसगढ़: कृषि, खनिज, उद्योग और पर्यटन",
+       "dEn": "Crops, irrigation projects, schemes for farmers, minerals, coal and thermal power, industries, transport and tourism.",
+       "dHi": "फसलें, सिंचाई परियोजनाएँ, कृषकों की योजनाएँ, खनिज संसाधन, कोयला व तापीय विद्युत, उद्योग, परिवहन के साधन व पर्यटन।",
+       "min": 100
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P6",
+   "no": 6,
+   "en": "Paper 6: General Studies IV",
+   "hi": "प्रश्न-पत्र 6: सामान्य अध्ययन IV",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Sections: 22 questions x 2 marks (about 30 words) · 13 x 4 marks (about 60 words) · 8 x 8 marks (about 100 words) · 1 of 2 x 10 marks from Part 2 (about 125 words) · 1 of 2 from Part 1 and 1 of 2 from Part 3, 15 marks each (about 175 words). Answer in Hindi or English.",
+   "noteHi": "खण्ड: 22 प्रश्न x 2 अंक (लगभग 30 शब्द) · 13 x 4 अंक (लगभग 60 शब्द) · 8 x 8 अंक (लगभग 100 शब्द) · भाग-2 से 2 में से 1 प्रश्न, 10 अंक (लगभग 125 शब्द) · भाग-1 व भाग-3 से 2-2 में से 1-1 प्रश्न, 15 अंक (लगभग 175 शब्द)। उत्तर हिंदी या अंग्रेज़ी में।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "Philosophy",
+     "hi": "दर्शनशास्त्र",
+     "units": [
+      {
+       "code": "P6-1a",
+       "en": "Indian philosophy",
+       "hi": "भारतीय दर्शन",
+       "dEn": "Veda, Upanishad, Gita, Charvaka, Jain, Buddhist, Samkhya, Yoga, Nyaya, Vaisheshika, Mimamsa and Advaita Vedanta.",
+       "dHi": "वेद व उपनिषद, गीता दर्शन, चार्वाक, जैन, बौद्ध, सांख्य, योग, न्याय, वैशेषिक, मीमांसा व अद्वैत वेदांत।",
+       "min": 110
+      },
+      {
+       "code": "P6-1b",
+       "en": "Indian thinkers",
+       "hi": "भारतीय चिंतक",
+       "dEn": "Kautilya, Guru Nanak, Guru Ghasidas, Vallabhacharya, Vivekananda, Aurobindo, Mahatma Gandhi, Ambedkar, Deendayal Upadhyay.",
+       "dHi": "कौटिल्य, गुरु नानक, गुरु घासीदास, वल्लभाचार्य, स्वामी विवेकानंद, अरविंद, महात्मा गाँधी, अंबेडकर, दीनदयाल उपाध्याय।",
+       "min": 90
+      },
+      {
+       "code": "P6-1c",
+       "en": "Western philosophy",
+       "hi": "पाश्चात्य दर्शन",
+       "dEn": "Plato, Aristotle, Descartes, Spinoza, Leibnitz, Locke, Berkeley, Hume, Kant, Hegel, Moore, Ayer, Dewey, Sartre; religion and secularism.",
+       "dHi": "प्लेटो, अरस्तू, डेकार्ट, स्पिनोज़ा, लाइबनिट्ज़, लॉक, बर्कले, ह्यूम, कांट, हेगेल, मूर, ए.जे. एयर, जॉन डिवी, सार्त्र; धर्म दर्शन व धर्मनिरपेक्षता।",
+       "min": 100
+      },
+      {
+       "code": "P6-1d",
+       "en": "Ethics and values in administration",
+       "hi": "नैतिकता और प्रशासन में मूल्य",
+       "dEn": "Ethical values and dilemmas, honesty, responsibility, transparency, code of conduct, corruption, whistle-blower.",
+       "dHi": "नैतिक मूल्य व दुविधा, ईमानदारी, उत्तरदायित्व, पारदर्शिता, लोक सेवकों हेतु आचरण संहिता, भ्रष्टाचार के कारण-प्रभाव-उपाय, विसलब्लोअर।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "Sociology",
+     "hi": "समाजशास्त्र",
+     "units": [
+      {
+       "code": "P6-2a",
+       "en": "Sociology: concepts and society",
+       "hi": "समाजशास्त्र: अवधारणाएँ और समाज",
+       "dEn": "Scope and nature, society, community, association, institution, culture, personality, socialisation, Hindu social organisation, caste and class.",
+       "dHi": "अर्थ, क्षेत्र व प्रकृति, समाज, समुदाय, समिति, संस्था, संस्कृति व व्यक्तित्व, समाजीकरण, हिन्दू सामाजिक संगठन, जाति व वर्ग।",
+       "min": 90
+      },
+      {
+       "code": "P6-2b",
+       "en": "Social processes, change and research",
+       "hi": "सामाजिक प्रक्रियाएँ, परिवर्तन और शोध",
+       "dEn": "Interaction, co-operation, conflict, competition, social control and change, Indian social problems, social research methods, observation, interview, questionnaire.",
+       "dHi": "सामाजिक अंतःक्रिया-सहयोग-संघर्ष-प्रतिस्पर्धा, सामाजिक नियंत्रण व परिवर्तन, भारतीय सामाजिक समस्याएँ, सामाजिक शोध पद्धति, अवलोकन-साक्षात्कार-प्रश्नावली।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "Social aspects of Chhattisgarh",
+     "hi": "छत्तीसगढ़ का सामाजिक परिदृश्य",
+     "units": [
+      {
+       "code": "P6-3a",
+       "en": "Chhattisgarh: tribal society and development",
+       "hi": "छत्तीसगढ़: जनजातीय समाज और विकास",
+       "dEn": "Tribal social organisation, marriage, family, clan, youth dormitories, tribal development programmes, special primitive tribes, scheduled castes and backward classes, tribal problems.",
+       "dHi": "जनजातीय सामाजिक संगठन, विवाह, परिवार, गोत्र, युवा गृह, जनजातीय विकास कार्यक्रम, विशेष पिछड़ी जनजातियाँ, अनुसूचित जाति व पिछड़ा वर्ग, जनजातीय समस्याएँ।",
+       "min": 90
+      },
+      {
+       "code": "P6-3b",
+       "en": "Chhattisgarh: folk art, culture and tourism",
+       "hi": "छत्तीसगढ़: लोक कला, संस्कृति और पर्यटन",
+       "dEn": "Folk art, literature, songs, theatre, idioms, institutions and awards, fairs and festivals, protected monuments, tourist places, national parks, waterfalls and caves of Bastar, saints.",
+       "dHi": "लोक कला, लोक साहित्य, लोकगीत, लोक नाट्य, मुहावरे-हाना-जनऊला, संस्थाएँ व पुरस्कार, मेले-त्यौहार, संरक्षित स्मारक, पर्यटन स्थल, बस्तर के जलप्रपात-गुफाएँ, प्रमुख संत।",
+       "min": 90
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "MAINS_P7",
+   "no": 7,
+   "en": "Paper 7: General Studies V",
+   "hi": "प्रश्न-पत्र 7: सामान्य अध्ययन V",
+   "marks": 200,
+   "minutes": 180,
+   "noteEn": "Sections: 22 questions x 2 marks (about 30 words) · 13 x 4 marks (about 60 words) · 8 x 8 marks (about 100 words) · 1 of 2 x 10 marks from Part 2 (about 125 words) · 1 of 2 from Part 1 and 1 of 2 from Part 3, 15 marks each (about 175 words). Answer in Hindi or English.",
+   "noteHi": "खण्ड: 22 प्रश्न x 2 अंक (लगभग 30 शब्द) · 13 x 4 अंक (लगभग 60 शब्द) · 8 x 8 अंक (लगभग 100 शब्द) · भाग-2 से 2 में से 1 प्रश्न, 10 अंक (लगभग 125 शब्द) · भाग-1 व भाग-3 से 2-2 में से 1-1 प्रश्न, 15 अंक (लगभग 175 शब्द)। उत्तर हिंदी या अंग्रेज़ी में।",
+   "parts": [
+    {
+     "no": 1,
+     "en": "Welfare, development programmes and laws",
+     "hi": "कल्याणकारी, विकासात्मक कार्यक्रम एवं कानून",
+     "units": [
+      {
+       "code": "P7-1a",
+       "en": "Important laws and social legislation",
+       "hi": "प्रमुख विधान एवं सामाजिक कानून",
+       "dEn": "Human Rights Protection Act 1993, protection of women under CrPC and Penal Code, Domestic Violence Act 2005, Civil Rights Protection Act 1955, SC/ST Atrocities Act 1989, RTI 2005, Environment Protection Act 1986, Consumer Protection Act 1986, IT Act 2000, Prevention of Corruption Act 1988.",
+       "dHi": "मानव अधिकार संरक्षण अधिनियम 1993, CrPC/दंड संहिता में महिला सुरक्षा, घरेलू हिंसा अधिनियम 2005, नागरिक अधिकार संरक्षण अधिनियम 1955, SC/ST अत्याचार निवारण 1989, सूचना का अधिकार 2005, पर्यावरण संरक्षण 1986, उपभोक्ता संरक्षण 1986, IT अधिनियम 2000, भ्रष्टाचार निवारण 1988।",
+       "min": 90
+      },
+      {
+       "code": "P7-1b",
+       "en": "Chhattisgarh laws and welfare schemes",
+       "hi": "छत्तीसगढ़ के नियम और कल्याणकारी योजनाएँ",
+       "dEn": "Laws and acts in force in Chhattisgarh and their welfare impact; important welfare and people-oriented schemes of the state government.",
+       "dHi": "छत्तीसगढ़ में प्रचलित नियम/अधिनियम व उनका प्रभाव; छ.ग. शासन की कल्याणकारी, जनोपयोगी व महत्वपूर्ण योजनाएँ।",
+       "min": 90
+      }
+     ]
+    },
+    {
+     "no": 2,
+     "en": "International and national sports, events and organisations",
+     "hi": "अंतर्राष्ट्रीय एवं राष्ट्रीय खेल, घटनाएँ एवं संगठन",
+     "units": [
+      {
+       "code": "P7-2a",
+       "en": "International organisations",
+       "hi": "अंतर्राष्ट्रीय संगठन",
+       "dEn": "United Nations and associated bodies, IMF, World Bank, Asian Bank, SAARC, BRICS, other groups, WTO and its impact on India.",
+       "dHi": "संयुक्त राष्ट्र व सहयोगी संगठन, अंतर्राष्ट्रीय मुद्रा कोष, विश्व बैंक व एशियाई बैंक, सार्क, ब्रिक्स, अन्य क्षेत्रीय समूह, WTO व भारत पर प्रभाव।",
+       "min": 90
+      },
+      {
+       "code": "P7-2b",
+       "en": "Sports and competitions",
+       "hi": "खेल एवं प्रतियोगिताएँ",
+       "dEn": "National and international sports and competitions.",
+       "dHi": "राष्ट्रीय व अंतर्राष्ट्रीय खेल एवं प्रतियोगिताएँ।",
+       "min": 60
+      }
+     ]
+    },
+    {
+     "no": 3,
+     "en": "Educational institutions and human development",
+     "hi": "शैक्षणिक संस्थाएँ एवं मानव विकास में योगदान",
+     "units": [
+      {
+       "code": "P7-3a",
+       "en": "Education institutions and human resource development",
+       "hi": "शैक्षणिक संस्थाएँ और मानव संसाधन विकास",
+       "dEn": "Skilled human resources, employment trends, UGC, NCERT, AICTE, NCTE, ICAR, IITs, IIMs, NITs, NLU, open universities, universal elementary education, higher and vocational education, girls education, deprived classes and disabled people.",
+       "dHi": "कुशल मानव संसाधन, रोजगार के रुझान, UGC, NCERT, AICTE, NCTE, ICAR, IIT, IIM, NIT, NLU, मुक्त विश्वविद्यालय, सार्वभौमिक प्रारंभिक शिक्षा, उच्च व व्यावसायिक शिक्षा, बालिका शिक्षा, वंचित वर्ग व दिव्यांगजन।",
+       "min": 90
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

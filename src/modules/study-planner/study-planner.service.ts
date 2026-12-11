@@ -35,6 +35,7 @@ const checkRoutine = (v: { wakeMin?: number; bedMin?: number; workStartMin?: num
 export const createBody = z.object({ examId: z.string().min(1).max(40), stage: z.enum(['prelims', 'mains']), ...routineShape, subjectBias: z.record(z.string(), z.number().int().min(-1).max(1)).optional() }).superRefine(checkRoutine);
 export const updateBody = z.object({ ...Object.fromEntries(Object.entries(routineShape).map(([k, v]) => [k, (v as z.ZodTypeAny).optional()])), subjectBias: z.record(z.string(), z.number().int().min(-1).max(1)).optional() } as { [K in keyof typeof routineShape]: z.ZodOptional<(typeof routineShape)[K]> } & { subjectBias: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodNumber>> }).superRefine(checkRoutine);
 export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) });
+export const syllabusQuery = z.object({ examId: z.string().min(1).max(40), stage: z.enum(['prelims', 'mains']) });
 export const dayQuery = z.object({ date: ymd.optional() });
 export const moveBody = z.object({ date: ymd, startMin: minute.optional() });
 
@@ -99,7 +100,12 @@ export class StudyPlannerService {
           .map((t) => ({ code: t.code, subjectCode: t.subjectCode, subjectEn: t.subject.nameEn, subjectHi: t.subject.nameHi, nameEn: t.nameEn, nameHi: t.nameHi, baseMinutes: Math.round(Math.min(150, Math.max(45, 90 * t.weight)) / 5) * 5, accuracyPct: acc(t.code), refKind: 'topic' as const, refId: t.code }));
       }
     }
-    // mains: chapters of the published notes books for this exam
+    // the official syllabus of the stage, when it has been loaded: one item per study unit
+    const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
+    if (units.length) {
+      return units.map((u) => ({ code: `s:${u.code}`, subjectCode: u.paperCode, subjectEn: u.paperEn, subjectHi: u.paperHi, nameEn: `${u.partEn}: ${u.nameEn}`, nameHi: `${u.partHi}: ${u.nameHi}`, baseMinutes: u.studyMin, accuracyPct: null, refKind: 'syllabus' as const, refId: u.id }));
+    }
+    // otherwise: chapters of the published notes books for this exam
     const notes = await this.prisma.note.findMany({
       where: { published: true, subject: { category: 'book', stage: { in: [stage, 'both'] }, OR: [{ examId }, { examId: null }], AND: [{ OR: [{ lang }, { lang: null }] }] } },
       include: { subject: { select: { code: true, nameEn: true, nameHi: true, sort: true } } },
@@ -112,12 +118,29 @@ export class StudyPlannerService {
       });
   }
 
+  /** The official syllabus of an exam stage, paper by paper, with the notes book of each paper when there is one. */
+  async officialSyllabus(examId: string, stage: 'prelims' | 'mains', lang: string) {
+    const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
+    const codes = [...new Set(units.map((u) => u.paperNo))].flatMap((n) => [`MAINS${n}EN`, `MAINS${n}HI`]);
+    const docs = new Set((await this.prisma.subject.findMany({ where: { code: { in: codes }, notes: { some: { published: true } } }, select: { code: true } })).map((d) => d.code));
+    const papers = new Map<string, { paperCode: string; paperNo: number; paperEn: string; paperHi: string; noteEn: string; noteHi: string; marks: number; minutes: number; notesCode: string | null; parts: Map<number, { partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }> }>();
+    for (const u of units) {
+      const doc = `MAINS${u.paperNo}${lang === 'en' ? 'EN' : 'HI'}`;
+      const p = papers.get(u.paperCode) ?? { paperCode: u.paperCode, paperNo: u.paperNo, paperEn: u.paperEn, paperHi: u.paperHi, noteEn: u.paperNoteEn, noteHi: u.paperNoteHi, marks: u.marks, minutes: u.minutes, notesCode: docs.has(doc) ? doc : null, parts: new Map() };
+      const part = p.parts.get(u.partNo) ?? { partNo: u.partNo, partEn: u.partEn, partHi: u.partHi, units: [] };
+      part.units.push({ id: u.id, code: u.code, nameEn: u.nameEn, nameHi: u.nameHi, detailEn: u.detailEn, detailHi: u.detailHi, studyMin: u.studyMin });
+      p.parts.set(u.partNo, part);
+      papers.set(u.paperCode, p);
+    }
+    return { examId, stage, papers: [...papers.values()].map((p) => ({ ...p, parts: [...p.parts.values()] })) };
+  }
+
   // ---------------------------------------------------------------- create / update / regenerate
   private routineOf(p: Plan): Routine {
     return { hoursPerDay: p.hoursPerDay, studyDays: p.studyDays, wakeMin: p.wakeMin, bedMin: p.bedMin, workStartMin: p.workStartMin, workEndMin: p.workEndMin, window: p.window as Routine['window'], level: p.level as Routine['level'] };
   }
 
-  private async userLang(userId: string) {
+  async userLang(userId: string) {
     return (await this.prisma.user.findUnique({ where: { id: userId }, select: { language: true } }))?.language ?? 'hi';
   }
 

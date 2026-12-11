@@ -37,7 +37,7 @@ export interface SyllabusItem {
   /** minutes a typical student needs to study the topic once */
   baseMinutes: number;
   accuracyPct: number | null;
-  refKind: 'topic' | 'note';
+  refKind: 'topic' | 'note' | 'syllabus';
   refId: string;
 }
 
@@ -70,7 +70,7 @@ export interface GenTask {
   parts?: number;
   titleEn: string;
   titleHi: string;
-  refKind?: 'topic' | 'note';
+  refKind?: 'topic' | 'note' | 'syllabus';
   refId?: string;
 }
 

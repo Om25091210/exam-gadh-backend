@@ -162,4 +162,25 @@ describe('self-serve study planner', () => {
     for (let i = 0; i < 3; i++) await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 2 + i }).expect(200);
     expect((await http().patch('/v1/planner').set(s.h).send({ hoursPerDay: 9 }).expect(403)).body.error.code).toBe('EDIT_LIMIT_REACHED');
   });
+
+  it('plans the mains stage from the official syllabus when it is loaded, and serves it paper by paper', async () => {
+    const s = await student();
+    const base = { examId: 'cgpsc', stage: 'mains', paperCode: 'MAINS_P3', paperNo: 3, paperEn: 'Paper 3: GS I', paperHi: 'प्रश्न-पत्र 3', marks: 200, minutes: 180, partNo: 1, partEn: 'History', partHi: 'इतिहास' };
+    await prisma.syllabusUnit.createMany({ data: [
+      { ...base, code: 'P3-1a', nameEn: 'Ancient India', nameHi: 'प्राचीन भारत', detailEn: 'Indus, Vedic', detailHi: 'सिंधु, वैदिक', studyMin: 120, sort: 1 },
+      { ...base, code: 'P3-1b', nameEn: 'Medieval India', nameHi: 'मध्यकालीन भारत', studyMin: 90, sort: 2 },
+    ] });
+    await prisma.subject.create({ data: { code: 'MAINS3HI', nameEn: 'Mains 3', nameHi: 'मुख्य 3', examId: 'cgpsc', stage: 'mains', lang: 'hi' } });
+    await prisma.note.create({ data: { id: 'm3', subjectCode: 'MAINS3HI', titleEn: 'x', titleHi: 'x', sections: [], published: true } });
+    const syl = (await http().get('/v1/syllabus').query({ examId: 'cgpsc', stage: 'mains' }).set(s.h).expect(200)).body;
+    expect(syl.papers).toHaveLength(1);
+    expect(syl.papers[0]).toMatchObject({ paperCode: 'MAINS_P3', notesCode: 'MAINS3HI' });
+    expect(syl.papers[0].parts[0].units.map((u: { code: string }) => u.code)).toEqual(['P3-1a', 'P3-1b']);
+    const r = (await http().post('/v1/planner').set(s.h).send(body({ stage: 'mains' })).expect(201)).body;
+    expect(r.plan.stage).toBe('mains');
+    const titles = (await prisma.userStudyTask.findMany({ where: { userId: s.id, type: 'study' }, select: { titleEn: true, subjectCode: true, refKind: true } }));
+    expect(titles.every((t) => t.subjectCode === 'MAINS_P3' && t.refKind === 'syllabus')).toBe(true);
+    expect(titles.some((t) => t.titleEn.includes('History: Ancient India'))).toBe(true);
+    expect(await prisma.userStudyTask.count({ where: { userId: s.id, titleEn: { contains: 'Chapter 1' } } })).toBe(0); // notes chapters are not used
+  });
 });

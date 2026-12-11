@@ -1209,3 +1209,31 @@ model UserStudyTask {
   @@index([userId, date, status])
   @@index([planId, date])
 }
+
+/// Official syllabus of an exam stage, cut into study units (one paper -> parts -> units). The self-serve study planner schedules these.
+model SyllabusUnit {
+  id         String @id @default(uuid()) @db.Uuid
+  examId     String
+  stage      String // prelims | mains
+  paperCode  String // MAINS_P3
+  paperNo    Int
+  paperEn    String
+  paperHi    String
+  paperNoteEn String @default("")
+  paperNoteHi String @default("")
+  marks      Int    @default(0)
+  minutes    Int    @default(0) // paper duration
+  partNo     Int
+  partEn     String
+  partHi     String
+  code       String // P3-1a
+  nameEn     String
+  nameHi     String
+  detailEn   String @default("")
+  detailHi   String @default("")
+  studyMin   Int    @default(90) // typical time to study the unit once
+  sort       Int    @default(0)
+
+  @@unique([examId, code])
+  @@index([examId, stage, sort])
+}

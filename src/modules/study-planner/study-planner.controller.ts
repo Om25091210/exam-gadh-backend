@@ -4,9 +4,23 @@ import { z } from 'zod';
 import { CurrentUser } from '../../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { zod } from '../../common/zod';
-import { calendarQuery, createBody, dayQuery, moveBody, StudyPlannerService, updateBody } from './study-planner.service';
+import { calendarQuery, syllabusQuery, createBody, dayQuery, moveBody, StudyPlannerService, updateBody } from './study-planner.service';
 import { istDateString } from '../../common/ist';
 import { Clock } from '../../common/clock';
+
+@ApiTags('study-planner')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('syllabus')
+export class SyllabusController {
+  constructor(private readonly svc: StudyPlannerService) {}
+
+  /** The official syllabus of an exam stage, paper by paper. */
+  @Get()
+  async syllabus(@CurrentUser() u: AuthUser, @Query(zod(syllabusQuery)) q: z.infer<typeof syllabusQuery>) {
+    return this.svc.officialSyllabus(q.examId, q.stage, await this.svc.userLang(u.id));
+  }
+}
 
 @ApiTags('study-planner')
 @ApiBearerAuth()
