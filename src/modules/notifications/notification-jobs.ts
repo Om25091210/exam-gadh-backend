@@ -35,8 +35,8 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   async runOnce() {
-    const [results, expiring, live] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon()]);
-    return { results, expiring, live };
+    const [results, expiring, live, study] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime()]);
+    return { results, expiring, live, study };
   }
 
   /** "Your result is ready" for tests whose release time was in the future when the student submitted. */
@@ -52,6 +52,29 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
       if (r.version.test.ownerUserId) continue; // personal practice sets release at once; the student is already looking
       if (r.submittedAt >= r.version.resultReleaseAt!) continue; // submitted after release: they saw the result immediately
       if (await this.notifications.notify({ userId: r.userId, kind: 'result_ready', vars: { title: r.version.test.titleEn }, dedupeKey: `result:${r.attemptId}`, data: { attemptId: r.attemptId, testId: r.version.test.id } })) sent++;
+    }
+    return sent;
+  }
+
+  /** "Time to study": the student's own planned blocks that start within the next 5 minutes (IST), if reminders are on. */
+  async studyTime(): Promise<number> {
+    const now = this.clock.now();
+    const today = istDateString(now);
+    const nowMin = Math.floor(((now.getTime() + 5.5 * 3_600_000) % DAY) / 60_000);
+    const rows = await this.prisma.userStudyTask.findMany({
+      where: { date: today, status: 'pending', startMin: { gte: nowMin - 10, lte: nowMin + 5 }, plan: { status: 'active', remindersOn: true } },
+      select: { id: true, userId: true, startMin: true, minutes: true, titleEn: true, titleHi: true },
+      take: BATCH,
+    });
+    let sent = 0;
+    for (const t of rows) {
+      const time = `${String(Math.floor(t.startMin / 60)).padStart(2, '0')}:${String(t.startMin % 60).padStart(2, '0')}`;
+      const user = await this.prisma.user.findUnique({ where: { id: t.userId }, select: { language: true } });
+      const title = user?.language === 'en' ? t.titleEn : t.titleHi;
+      if (await this.notifications.notify({ userId: t.userId, kind: 'study_time', vars: { time, title, minutes: t.minutes }, dedupeKey: `study:${t.id}`, data: { taskId: t.id, screen: 'planner' } })) {
+        sent++;
+        await this.prisma.userStudyTask.update({ where: { id: t.id }, data: { remindedAt: now } });
+      }
     }
     return sent;
   }

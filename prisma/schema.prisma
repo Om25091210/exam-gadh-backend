@@ -142,6 +142,8 @@ model User {
   @@index([status])
   @@index([createdAt])
   mistakes          UserMistake[]
+  studyPlans        UserStudyPlan[]
+  studyTasks        UserStudyTask[]
 }
 
 model Session {
@@ -1141,4 +1143,68 @@ model UserMistake {
 
   @@id([userId, questionId])
   @@index([userId, masteredAt, lastWrongAt])
+}
+
+// ---------------------------------------------------------------- self-serve study planner
+/// A student's own rule-based study plan: one active plan per student (older ones are archived).
+model UserStudyPlan {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  examId       String
+  stage        String // prelims | mains
+  status       String    @default("active") // active | archived
+  examDate     String? // IST calendar day YYYY-MM-DD
+  hoursPerDay  Float
+  studyDays    Int[] // 0 = Sunday ... 6 = Saturday
+  wakeMin      Int // minutes after midnight, IST
+  bedMin       Int
+  workStartMin Int?
+  workEndMin   Int?
+  window       String    @default("evening")
+  level        String    @default("intermediate")
+  remindersOn  Boolean   @default(true)
+  wakeAlarmOn  Boolean   @default(true)
+  subjectBias  Json      @default("{}") // subjectCode -> -1 | 0 | 1
+  startDate    String
+  endDate      String?
+  warnings     Json      @default("[]")
+  stats        Json      @default("{}")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks UserStudyTask[]
+
+  @@index([userId, status])
+}
+
+model UserStudyTask {
+  id          String    @id @default(uuid()) @db.Uuid
+  planId      String    @db.Uuid
+  userId      String    @db.Uuid
+  date        String // IST day YYYY-MM-DD
+  startMin    Int
+  minutes     Int
+  type        String // study | practice | revision | mock
+  key         String
+  topicCode   String?
+  subjectCode String?
+  refKind     String?
+  refId       String?
+  titleEn     String
+  titleHi     String
+  subjectEn   String?
+  subjectHi   String?
+  part        Int?
+  parts       Int?
+  status      String    @default("pending") // pending | done | skipped
+  doneAt      DateTime?
+  remindedAt  DateTime?
+
+  plan UserStudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, key])
+  @@index([userId, date, status])
+  @@index([planId, date])
 }

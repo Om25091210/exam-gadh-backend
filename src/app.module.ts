@@ -24,6 +24,7 @@ import { NotesModule } from './modules/notes/notes.module';
 import { StudentContentModule } from './modules/student-content/student-content.module';
 import { StudentMeModule } from './modules/student-me/student-me.module';
 import { MentorModule } from './modules/mentor/mentor.module';
+import { StudyPlannerModule } from './modules/study-planner/study-planner.module';
 import { DoubtsModule } from './modules/doubts/doubts.module';
 import { BattleModule } from './modules/battle/battle.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -80,6 +81,7 @@ class ConfigModule {}
     NotesModule,
     StudentMeModule,
     MentorModule,
+    StudyPlannerModule,
     DoubtsModule,
     BattleModule,
     NotificationsModule,
