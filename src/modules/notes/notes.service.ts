@@ -31,7 +31,7 @@ export class NotesService {
    * A document with no exam shows under every exam; stage "both" shows under prelims and mains; no language shows in both languages.
    * No note bodies are read: sizes come from the database.
    */
-  async library(userId: string, f: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains'; area?: string }) {
+  async library(userId: string, f: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains'; area?: string; code?: string }) {
     const [subjects, rows, done, paid, freeSections, examRows] = await Promise.all([
       this.prisma.subject.findMany({ where: { notes: { some: { published: true } } }, orderBy: [{ sort: 'asc' }, { code: 'asc' }] }),
       this.prisma.$queryRaw<Array<{ id: string; subjectCode: string; titleEn: string; titleHi: string; access: AccessLevel; sort: number; part: string; blurb: string; sections: number; chars: number }>>`
@@ -51,11 +51,12 @@ export class NotesService {
     const stages = (['prelims', 'mains'] as const).filter((st) => ofExam.some((s) => s.stage === 'both' || s.stage === st));
     const stage = f.stage && stages.includes(f.stage) ? f.stage : stages[0];
     const finished = new Set(done.map((d) => d.noteId));
-    const ofStage = ofExam.filter((s) => s.stage === 'both' || s.stage === stage);
+    // opening one document (`code`) must work whatever exam/stage the list was last showing
+    const ofStage = f.code ? inLang.filter((s) => s.code === f.code) : ofExam.filter((s) => s.stage === 'both' || s.stage === stage);
     const areaCount = new Map<string, number>();
     for (const s of ofStage) areaCount.set(s.area ?? 'other', (areaCount.get(s.area ?? 'other') ?? 0) + 1);
     const areas = AREA_ORDER.filter((a) => areaCount.has(a)).map((a) => ({ area: a, count: areaCount.get(a)! }));
-    const area = f.area && areaCount.has(f.area) ? f.area : null;
+    const area = !f.code && f.area && areaCount.has(f.area) ? f.area : null;
     const out = ofStage
       .filter((s) => !area || (s.area ?? 'other') === area)
       .sort((x, y) => (x.category === y.category ? 0 : x.category === 'book' ? -1 : 1))

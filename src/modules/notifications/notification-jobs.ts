@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { Clock } from '../../common/clock';
 import { istDateString } from '../../common/ist';
+import { stripMarkers } from '../../common/rich-text';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
 
@@ -46,13 +47,42 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   async runOnce() {
-    const [results, expiring, live, study, quiz, morning] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge()]);
-    return { results, expiring, live, study, quiz, morning };
+    const [results, expiring, live, study, quiz, morning, announcements] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge(), this.announceLive()]);
+    return { results, expiring, live, study, quiz, morning, announcements };
   }
 
   /** "Today's daily quiz is live" to every active student: everyone is told, only premium members may attempt it. Once per quiz date. */
   async announceDailyQuiz(date: string): Promise<number> {
     return this.notifications.notifyAll('daily_quiz', {}, `dailyquiz:${date}`, { screen: 'daily-quiz', date });
+  }
+
+  /**
+   * Every announcement that is live (published, its start time reached, not expired) is sent once to the students it is for.
+   * Runs every minute, so a scheduled announcement goes out the minute it starts, and one published from the admin panel within a minute.
+   * The dedupe key makes a repeat harmless; only the last 3 days are looked at so old announcements are never re-sent.
+   */
+  async announceLive(): Promise<number> {
+    const now = this.clock.now();
+    const rows = await this.prisma.announcement.findMany({
+      where: {
+        status: 'published',
+        AND: [{ OR: [{ publishAt: null }, { publishAt: { lte: now } }] }, { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, { OR: [{ publishAt: { gte: new Date(now.getTime() - 3 * DAY) } }, { publishAt: null, createdAt: { gte: new Date(now.getTime() - 3 * DAY) } }] }],
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 20,
+    });
+    let sent = 0;
+    for (const a of rows) {
+      const clip = (t: string, n: number) => { const x = stripMarkers(t).replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+      sent += await this.notifications.notifyAll(
+        'announcement',
+        { titleEn: clip(a.titleEn, 80), titleHi: clip(a.titleHi, 80), bodyEn: clip(a.bodyEn, 140), bodyHi: clip(a.bodyHi, 140) },
+        `announcement:${a.id}`,
+        { screen: 'announcements', announcementId: a.id },
+        a.examId ? { OR: [{ targetExam: a.examId }, { targetExam: null }] } : {},
+      );
+    }
+    return sent;
   }
 
   /** Safety net for quizzes that were scheduled ahead: announce the moment their day starts (and for any missed announcement). */

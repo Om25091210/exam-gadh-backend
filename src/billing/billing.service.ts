@@ -60,15 +60,17 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
   async syncPending(userId?: string): Promise<number> {
     this.requirePayments();
     const orders = await this.prisma.order.findMany({
-      where: { status: OrderStatus.created, ...(userId ? { userId } : {}), createdAt: { gte: new Date(Date.now() - (userId ? 7 : 2) * 86_400_000) }, razorpayOrderId: { not: { startsWith: 'pending_' } } },
+      where: { status: { in: [OrderStatus.created, OrderStatus.failed] }, ...(userId ? { userId } : {}), createdAt: { gte: new Date(Date.now() - (userId ? 14 : 7) * 86_400_000) }, razorpayOrderId: { not: { startsWith: 'pending_' } } },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
     let credited = 0;
     for (const o of orders) {
       try {
+        // a UPI retry can succeed after an earlier attempt on the same order failed, so failed orders are checked too
         const paid = (await this.gateway.orderPayments(o.razorpayOrderId)).find((p) => p.status === 'captured');
         if (!paid) continue;
+        this.log.warn(`order ${o.id}: payment ${paid.id} was captured but never confirmed to us; crediting it now`);
         await this.markPaid({ id: paid.id, order_id: o.razorpayOrderId, amount: paid.amountPaise, method: paid.method });
         credited++;
       } catch (e) {

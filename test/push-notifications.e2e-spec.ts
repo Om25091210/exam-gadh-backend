@@ -72,6 +72,28 @@ describe('phone notifications: devices, daily quiz, 10 AM nudge', () => {
     expect(await inbox(s.id, 'daily_quiz')).toBe(1);
   });
 
+  it('tells every student about a new announcement once, when it goes live; drafts and future ones wait', async () => {
+    const a = await student('a');
+    const b = await student('b');
+    const base = { kind: 'update', titleEn: 'New batch [b]starts[/b]', titleHi: 'नया बैच शुरू', bodyEn: 'Join us on Monday.', bodyHi: 'सोमवार को जुड़ें।', pinned: true };
+    await prisma.announcement.create({ data: { ...base, status: 'draft' } });
+    const later = await prisma.announcement.create({ data: { ...base, status: 'published', publishAt: new Date('2026-12-14T06:00:00Z') } });
+    await jobs.runOnce();
+    expect(await inbox(a.id, 'announcement')).toBe(0);
+    await prisma.announcement.create({ data: { ...base, status: 'published' } });
+    await jobs.runOnce();
+    await jobs.runOnce();
+    expect(await inbox(a.id, 'announcement')).toBe(1);
+    expect(await inbox(b.id, 'announcement')).toBe(1);
+    const n = await prisma.notification.findFirstOrThrow({ where: { userId: a.id, kind: 'announcement' } });
+    expect(n.titleEn).toBe('New batch starts');
+    expect(n.data).toMatchObject({ screen: 'announcements' });
+    clock.set(new Date('2026-12-14T06:01:00Z'));
+    await jobs.runOnce();
+    expect(await inbox(a.id, 'announcement')).toBe(2);
+    expect(later.id).toBeTruthy();
+  });
+
   it('sends one 10 AM (IST) message to everyone, never twice a day, and none before 10', async () => {
     const a = await student('a');
     const b = await student('b');

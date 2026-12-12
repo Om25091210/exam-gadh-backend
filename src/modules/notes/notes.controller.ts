@@ -6,7 +6,7 @@ import { CurrentUser } from '../../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { NotesService } from './notes.service';
 
-const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional(), area: z.string().max(20).optional() });
+const libraryQuery = z.object({ lang: z.enum(['en', 'hi']).optional(), exam: z.string().max(40).optional(), stage: z.enum(['prelims', 'mains']).optional(), area: z.string().max(20).optional(), code: z.string().max(60).optional() });
 const searchQuery = z.object({ q: z.string().trim().min(2).max(60), lang: z.enum(['en', 'hi']).optional() });
 const caQuery = z.object({ lang: z.enum(['en', 'hi']).optional() });
 

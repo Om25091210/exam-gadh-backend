@@ -91,6 +91,16 @@ describe('billing (Razorpay)', () => {
     gw.payments = [];
   });
 
+  it('credits a payment that succeeded on a retry after an earlier attempt failed', async () => {
+    const { h, o } = await newOrder('retry');
+    await prisma.order.update({ where: { id: o.orderId }, data: { status: 'failed' } });
+    const gw = app.get(PaymentGateway) as unknown as FakeGateway;
+    gw.payments = [{ id: 'pay_bad', orderId: o.razorpayOrderId, amountPaise: o.amountPaise, status: 'failed', createdAt: new Date() }, { id: 'pay_good', orderId: o.razorpayOrderId, amountPaise: o.amountPaise, status: 'captured', createdAt: new Date() }];
+    expect((await http().post('/v1/billing/sync').set(h).expect(200)).body.credited).toBe(1);
+    expect(await prisma.entitlement.count()).toBe(1);
+    gw.payments = [];
+  });
+
   it('does not credit a failed or someone else\'s payment', async () => {
     const a = await newOrder('a');
     const b = await newOrder('b');

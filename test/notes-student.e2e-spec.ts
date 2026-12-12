@@ -43,6 +43,19 @@ describe('student notes: read and like', () => {
     await http().put('/v1/notes/draft-note/like').set(a).expect(404);
   });
 
+  it('opens one document of another stage by its code (a Mains document opened from the Mains tab)', async () => {
+    const h = await auth('a');
+    await t.prisma.exam.create({ data: { id: 'cgpsc', nameEn: 'CGPSC', nameHi: 'सीजीपीएससी', shortEn: 'CGPSC', shortHi: 'सीजीपीएससी' } });
+    await t.prisma.subject.update({ where: { code: 'POL' }, data: { examId: 'cgpsc', stage: 'prelims', area: 'indian_gs' } });
+    await t.prisma.subject.create({ data: { code: 'MAINDOC', nameEn: 'Mains doc', nameHi: 'मुख्य', examId: 'cgpsc', stage: 'mains', area: 'mains_p3' } });
+    await t.prisma.note.create({ data: { id: 'main-1', subjectCode: 'MAINDOC', titleEn: 'M1', titleHi: 'म1', sections: [], published: true } });
+    const noCode = (await http().get('/v1/library/notes').query({ lang: 'en' }).set(h).expect(200)).body;
+    expect(noCode.subjects.map((x: { code: string }) => x.code)).not.toContain('MAINDOC');
+    const byCode = (await http().get('/v1/library/notes').query({ lang: 'en', code: 'MAINDOC' }).set(h).expect(200)).body;
+    expect(byCode.subjects.map((x: { code: string }) => x.code)).toEqual(['MAINDOC']);
+    expect(byCode.subjects[0].topics).toHaveLength(1);
+  });
+
   it('requires sign-in', async () => {
     await http().get('/v1/notes').expect(401);
   });
