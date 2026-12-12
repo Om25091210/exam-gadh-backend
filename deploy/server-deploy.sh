@@ -29,6 +29,8 @@ AWS_REGION=ap-south-1
 LOG_LEVEL=info
 # TEMPORARY testing switch (SSM /examgadh/dev/admin_testing_login = true): staff sign in with e-mail + password only
 ADMIN_TESTING_LOGIN=$(p admin_testing_login 2>/dev/null || echo false)
+# Firebase service account (base64 JSON) for push notifications; empty = push off
+FCM_SERVICE_ACCOUNT_JSON=$(p fcm_service_account 2>/dev/null || echo)
 ENVEOF
 umask 022
 
