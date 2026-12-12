@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { ENV, Env } from '../config/env';
@@ -26,8 +26,9 @@ export interface CapturedPayment {
 }
 
 @Injectable()
-export class BillingService {
+export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly log = new Logger(BillingService.name);
+  private timer?: NodeJS.Timeout;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -38,6 +39,45 @@ export class BillingService {
   }
 
   /** Orders, confirmations and webhooks all stop unless real credentials are configured: no signature is ever checked against a placeholder key. */
+  onApplicationBootstrap() {
+    // Safety net for payments whose confirmation never reached us (UPI apps often leave the checkout page before it can report back,
+    // and the webhook may be off): every few minutes ask Razorpay about recent unpaid orders and credit the ones that were paid.
+    const every = Number(process.env.BILLING_SYNC_MS ?? 120_000);
+    if (every > 0 && process.env.NODE_ENV !== 'test' && this.env.paymentsEnabled) {
+      this.timer = setInterval(() => void this.syncPending().catch((e) => this.log.error(e)), every);
+      this.timer.unref();
+    }
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /**
+   * Credits orders that Razorpay shows as paid but that we still hold as "created". Idempotent (same path as verify/webhook).
+   * With a userId: only that student's recent orders (called by the app after checkout). Without: everyone's, for the background job.
+   */
+  async syncPending(userId?: string): Promise<number> {
+    this.requirePayments();
+    const orders = await this.prisma.order.findMany({
+      where: { status: OrderStatus.created, ...(userId ? { userId } : {}), createdAt: { gte: new Date(Date.now() - (userId ? 7 : 2) * 86_400_000) }, razorpayOrderId: { not: { startsWith: 'pending_' } } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    let credited = 0;
+    for (const o of orders) {
+      try {
+        const paid = (await this.gateway.orderPayments(o.razorpayOrderId)).find((p) => p.status === 'captured');
+        if (!paid) continue;
+        await this.markPaid({ id: paid.id, order_id: o.razorpayOrderId, amount: paid.amountPaise, method: paid.method });
+        credited++;
+      } catch (e) {
+        this.log.warn(`sync of order ${o.id} failed: ${(e as Error).message}`);
+      }
+    }
+    return credited;
+  }
+
   private requirePayments() {
     if (!this.env.paymentsEnabled) throw new ApiError(503, 'PAYMENTS_UNAVAILABLE', 'Payments are not configured');
   }

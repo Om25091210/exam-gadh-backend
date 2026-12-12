@@ -89,4 +89,30 @@ describe('phone notifications: devices, daily quiz, 10 AM nudge', () => {
     await jobs.runOnce();
     expect(await inbox(a.id, 'morning_nudge')).toBe(2);
   });
+
+  it('admin sends a message to everyone, to premium or free students, or to one student, and sees the history', async () => {
+    const admin = await signedInAdmin(app, prisma, clock, 'ADMIN');
+    const free = await student('free');
+    const paid = await student('paid', true);
+    const msg = { titleEn: 'Mock test Sunday', titleHi: 'रविवार को मॉक टेस्ट', bodyEn: 'Join the mock at 10 AM.', bodyHi: 'सुबह 10 बजे मॉक में जुड़ें।', screen: 'tests' };
+    const send = (b: Record<string, unknown>) => http().post('/v1/admin/notifications/send').set(admin.headers).send({ ...msg, ...b });
+    expect((await send({ audience: 'premium' }).expect(201)).body.recipients).toBe(1);
+    expect(await inbox(paid.id, 'broadcast')).toBe(1);
+    expect(await inbox(free.id, 'broadcast')).toBe(0);
+    expect((await send({ audience: 'free' }).expect(201)).body.recipients).toBe(1);
+    expect((await send({ audience: 'all' }).expect(201)).body.recipients).toBe(2);
+    expect(await inbox(paid.id, 'broadcast')).toBe(2);
+    const me = await prisma.user.findUniqueOrThrow({ where: { id: free.id } });
+    expect((await send({ audience: 'user', email: me.email }).expect(201)).body.recipients).toBe(1);
+    await send({ audience: 'user', email: 'nobody@example.com' }).expect(404);
+    await send({ audience: 'user' }).expect(400);
+    await send({ audience: 'all', titleEn: '' }).expect(400);
+    const n = await prisma.notification.findFirstOrThrow({ where: { userId: paid.id, kind: 'broadcast' } });
+    expect(n).toMatchObject({ titleEn: 'Mock test Sunday', titleHi: 'रविवार को मॉक टेस्ट' });
+    expect(n.data).toMatchObject({ screen: 'tests' });
+    const list = (await http().get('/v1/admin/notifications').set(admin.headers).expect(200)).body;
+    expect(list.items).toHaveLength(4);
+    expect(list).toMatchObject({ pushConfigured: false, users: 2 });
+    await http().get('/v1/admin/notifications').expect(401);
+  });
 });

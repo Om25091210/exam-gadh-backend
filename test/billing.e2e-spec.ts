@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { bearer, createApp, login, resetDb, rzpSignature } from './helpers';
+import { PaymentGateway } from '../src/billing/razorpay.gateway';
+import { bearer, createApp, FakeGateway, login, resetDb, rzpSignature } from './helpers';
 
 const KEY_SECRET = 'rzp_test_secret_value';
 const WEBHOOK_SECRET = 'whsec_test_value';
@@ -74,6 +75,32 @@ describe('billing (Razorpay)', () => {
     const days = (ent.endsAt.getTime() - ent.startsAt.getTime()) / 86_400_000;
     expect(days).toBeGreaterThan(88);
     expect(days).toBeLessThan(93);
+  });
+
+  it('credits a payment whose confirmation never reached us (UPI app switch), exactly once', async () => {
+    const { h, o } = await newOrder('upi');
+    const gw = app.get(PaymentGateway) as unknown as FakeGateway;
+    expect((await http().post('/v1/billing/sync').set(h).expect(200)).body.credited).toBe(0); // nothing paid yet
+    gw.payments = [{ id: 'pay_upi_1', orderId: o.razorpayOrderId, amountPaise: o.amountPaise, status: 'captured', method: 'upi', createdAt: new Date() }];
+    const r = (await http().post('/v1/billing/sync').set(h).expect(200)).body;
+    expect(r.credited).toBe(1);
+    expect(r.entitlements).toHaveLength(1);
+    expect((await http().post('/v1/billing/sync').set(h).expect(200)).body.credited).toBe(0); // idempotent
+    expect(await prisma.entitlement.count()).toBe(1);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.orderId } })).status).toBe('paid');
+    gw.payments = [];
+  });
+
+  it('does not credit a failed or someone else\'s payment', async () => {
+    const a = await newOrder('a');
+    const b = await newOrder('b');
+    const gw = app.get(PaymentGateway) as unknown as FakeGateway;
+    gw.payments = [{ id: 'pay_x', orderId: a.o.razorpayOrderId, amountPaise: a.o.amountPaise, status: 'failed', createdAt: new Date() }];
+    expect((await http().post('/v1/billing/sync').set(a.h).expect(200)).body.credited).toBe(0);
+    gw.payments = [{ id: 'pay_y', orderId: a.o.razorpayOrderId, amountPaise: a.o.amountPaise, status: 'captured', createdAt: new Date() }];
+    expect((await http().post('/v1/billing/sync').set(b.h).expect(200)).body.credited).toBe(0); // b only syncs b's orders
+    expect(await prisma.entitlement.count()).toBe(0);
+    gw.payments = [];
   });
 
   it("another user cannot verify someone else's order", async () => {

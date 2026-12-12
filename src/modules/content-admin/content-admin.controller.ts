@@ -1,4 +1,4 @@
-import { areaSchema } from '../../common/areas';
+import { noteAreaSchema } from '../../common/areas';
 import { Body, Delete, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { zod } from '../../common/zod';
@@ -71,7 +71,7 @@ const documentBody = z.object({
   stage: z.enum(['prelims', 'mains', 'both']),
   lang: z.enum(['en', 'hi']).nullable().optional(),
   category: z.enum(['book', 'current_affairs', 'interview']),
-  area: areaSchema.nullable().optional(),
+  area: noteAreaSchema.nullable().optional(),
   sort: z.number().int().min(0).max(100000),
 });
 const publishAll = z.object({ published: z.boolean() });

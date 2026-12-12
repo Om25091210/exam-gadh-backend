@@ -834,6 +834,23 @@ model Notification {
   @@index([userId, readAt, createdAt])
 }
 
+/// A message an admin sent to students from the admin panel (history; the messages themselves are ordinary Notification rows).
+model NotificationBroadcast {
+  id         String   @id @default(uuid()) @db.Uuid
+  titleEn    String
+  titleHi    String
+  bodyEn     String
+  bodyHi     String
+  audience   String // all | premium | free | user
+  target     String? // e-mail, for audience "user"
+  screen     String?
+  recipients Int      @default(0)
+  sentBy     String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 /// A phone that can receive push notifications (an FCM registration token). One user may have several; a token belongs to one user.
 model DeviceToken {
   id         String   @id @default(uuid()) @db.Uuid

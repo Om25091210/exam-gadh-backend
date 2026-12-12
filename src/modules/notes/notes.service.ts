@@ -15,7 +15,7 @@ const minutes = (chars: number) => Math.max(1, Math.round(chars / 1300));
 const IMAGE_LINK_SECONDS = 3600;
 const MONTHLY = /^(monthly|मासिक)$/i;
 /** The order the syllabus areas are listed in */
-export const AREA_ORDER = ['indian_gs', 'cg_gs', 'maths', 'reasoning', 'language', 'other'];
+export const AREA_ORDER = ['mains_p1', 'mains_p2', 'mains_p3', 'mains_p4', 'mains_p5', 'mains_p6', 'mains_p7', 'indian_gs', 'cg_gs', 'maths', 'reasoning', 'language', 'other'];
 
 @Injectable()
 export class NotesService {

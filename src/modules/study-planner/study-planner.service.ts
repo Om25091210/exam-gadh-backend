@@ -132,10 +132,10 @@ export class StudyPlannerService {
     const units = await this.prisma.syllabusUnit.findMany({ where: { examId, stage }, orderBy: { sort: 'asc' } });
     const codes = stage !== 'mains' ? [] : [...new Set(units.map((u) => u.paperNo))].flatMap((n) => [`MAINS${n}EN`, `MAINS${n}HI`]);
     const docs = new Set((await this.prisma.subject.findMany({ where: { code: { in: codes }, notes: { some: { published: true } } }, select: { code: true } })).map((d) => d.code));
-    const papers = new Map<string, { paperCode: string; paperNo: number; paperEn: string; paperHi: string; noteEn: string; noteHi: string; marks: number; minutes: number; notesCode: string | null; parts: Map<number, { partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }> }>();
+    const papers = new Map<string, { paperCode: string; paperNo: number; paperEn: string; paperHi: string; noteEn: string; noteHi: string; marks: number; minutes: number; notesCode: string | null; notesArea: string | null; parts: Map<number, { partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }> }>();
     for (const u of units) {
       const doc = `MAINS${u.paperNo}${lang === 'en' ? 'EN' : 'HI'}`;
-      const p = papers.get(u.paperCode) ?? { paperCode: u.paperCode, paperNo: u.paperNo, paperEn: u.paperEn, paperHi: u.paperHi, noteEn: u.paperNoteEn, noteHi: u.paperNoteHi, marks: u.marks, minutes: u.minutes, notesCode: docs.has(doc) ? doc : null, parts: new Map() };
+      const p = papers.get(u.paperCode) ?? { paperCode: u.paperCode, paperNo: u.paperNo, paperEn: u.paperEn, paperHi: u.paperHi, noteEn: u.paperNoteEn, noteHi: u.paperNoteHi, marks: u.marks, minutes: u.minutes, notesCode: docs.has(doc) ? doc : null, notesArea: stage === 'mains' ? `mains_p${u.paperNo}` : null, parts: new Map() };
       const part = p.parts.get(u.partNo) ?? { partNo: u.partNo, partEn: u.partEn, partHi: u.partHi, units: [] };
       part.units.push({ id: u.id, code: u.code, nameEn: u.nameEn, nameHi: u.nameHi, detailEn: u.detailEn, detailHi: u.detailHi, studyMin: u.studyMin });
       p.parts.set(u.partNo, part);

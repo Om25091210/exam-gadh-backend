@@ -1,4 +1,4 @@
-import { areaSchema } from '../../common/areas';
+import { areaSchema, noteAreaSchema } from '../../common/areas';
 import { z } from 'zod';
 import { code } from '../../common/zod';
 
@@ -43,7 +43,7 @@ export const paperSchema = z
 
 export const verifySchema = z.object({ sourceUrl: z.string().url().max(500), note: z.string().trim().max(500).optional() });
 
-export const subjectSchema = z.object({ code, nameEn: text(), nameHi: text(), sort: z.number().int().default(0), examId: z.string().min(2).max(40).nullable().optional(), stage: z.enum(['prelims', 'mains', 'both']).default('both'), lang: z.enum(['en', 'hi']).nullable().optional(), category: z.enum(['book', 'current_affairs', 'interview']).default('book'), area: areaSchema.nullable().optional() });
+export const subjectSchema = z.object({ code, nameEn: text(), nameHi: text(), sort: z.number().int().default(0), examId: z.string().min(2).max(40).nullable().optional(), stage: z.enum(['prelims', 'mains', 'both']).default('both'), lang: z.enum(['en', 'hi']).nullable().optional(), category: z.enum(['book', 'current_affairs', 'interview']).default('book'), area: noteAreaSchema.nullable().optional() });
 export const subjectPatch = subjectSchema.omit({ code: true }).partial();
 export const topicSchema = z.object({ code, subjectCode: code, nameEn: text(), nameHi: text(), sort: z.number().int().default(0), weight: z.number().positive().max(10).default(1), area: areaSchema.nullable().optional() });
 export const topicPatch = topicSchema.omit({ code: true }).partial();

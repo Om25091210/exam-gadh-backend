@@ -12,7 +12,7 @@ import { PushService } from './push.service';
 import { DEFAULT_TEMPLATES, NotificationKind, render } from './templates';
 
 /** Kinds that also go to the phone. study_time is a local alarm on the device already. */
-const PUSHED = new Set<NotificationKind>(['result_ready', 'live_test', 'doubt_answered', 'announcement', 'plan_expiring', 'study_plan_ready', 'daily_quiz', 'morning_nudge']);
+const PUSHED = new Set<NotificationKind>(['result_ready', 'live_test', 'doubt_answered', 'announcement', 'plan_expiring', 'study_plan_ready', 'daily_quiz', 'morning_nudge', 'broadcast']);
 
 export const listQuery = z.object({ ...pageQuery, unread: z.enum(['true', 'false']).optional() });
 
@@ -66,14 +66,14 @@ export class NotificationsService {
   }
 
   /** Same message to every active student (daily quiz, morning nudge): one inbox row each, then one push each. Safe to repeat: the dedupe key stops doubles. */
-  async notifyAll(kind: NotificationKind, vars: Record<string, string | number>, dedupeKey: string, data: Record<string, unknown> = {}): Promise<number> {
+  async notifyAll(kind: NotificationKind, vars: Record<string, string | number>, dedupeKey: string, data: Record<string, unknown> = {}, audience: Prisma.UserWhereInput = {}): Promise<number> {
     const custom = await this.prisma.notificationTemplate.findUnique({ where: { key: kind } });
     const t = custom ?? DEFAULT_TEMPLATES[kind];
     const msg = { titleEn: render(t.titleEn, vars), titleHi: render(t.titleHi, vars), bodyEn: render(t.bodyEn, vars), bodyHi: render(t.bodyHi, vars) };
     const now = this.clock.now();
     let total = 0;
     for (let after: string | undefined; ; ) {
-      const users = await this.prisma.user.findMany({ where: { status: 'active' }, select: { id: true }, orderBy: { id: 'asc' }, take: 500, ...(after ? { skip: 1, cursor: { id: after } } : {}) });
+      const users = await this.prisma.user.findMany({ where: { status: 'active', ...audience }, select: { id: true }, orderBy: { id: 'asc' }, take: 500, ...(after ? { skip: 1, cursor: { id: after } } : {}) });
       if (users.length === 0) break;
       after = users[users.length - 1].id;
       const ids = users.map((u) => u.id);

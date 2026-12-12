@@ -42,6 +42,9 @@ export class FakeGateway extends PaymentGateway {
   async listPayments() {
     return this.payments;
   }
+  async orderPayments(orderId: string) {
+    return this.payments.filter((p) => p.orderId === orderId);
+  }
 }
 
 /** Controllable clock so deadlines can be crossed without sleeping. */

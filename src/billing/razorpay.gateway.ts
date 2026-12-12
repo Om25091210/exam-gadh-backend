@@ -27,6 +27,8 @@ export abstract class PaymentGateway {
   abstract refund(paymentId: string, amountPaise: number, notes: Record<string, string>): Promise<{ id: string }>;
   /** Every payment the gateway recorded in [from, to] (for reconciliation). */
   abstract listPayments(from: Date, to: Date): Promise<GatewayPayment[]>;
+  /** The payments Razorpay holds for one order (to credit a payment whose confirmation never reached us). */
+  abstract orderPayments(razorpayOrderId: string): Promise<GatewayPayment[]>;
   abstract get keyId(): string;
 }
 
@@ -60,6 +62,12 @@ export class RazorpayGateway extends PaymentGateway {
     if (!this.client) throw new ApiError(503, 'PAYMENTS_UNAVAILABLE', 'Payments are not configured');
     const r = await this.client.payments.refund(paymentId, { amount: amountPaise, notes });
     return { id: r.id };
+  }
+
+  async orderPayments(razorpayOrderId: string): Promise<GatewayPayment[]> {
+    if (!this.client) throw new ApiError(503, 'PAYMENTS_UNAVAILABLE', 'Payments are not configured');
+    const r = await this.client.orders.fetchPayments(razorpayOrderId);
+    return (r.items as Array<{ id: string; order_id: string; amount: number | string; status: string; method?: string; created_at: number }>).map((p) => ({ id: p.id, orderId: p.order_id ?? razorpayOrderId, amountPaise: Number(p.amount), status: p.status as GatewayPayment['status'], method: p.method, createdAt: new Date(p.created_at * 1000) }));
   }
 
   async listPayments(from: Date, to: Date): Promise<GatewayPayment[]> {

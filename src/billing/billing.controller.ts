@@ -42,6 +42,17 @@ export class BillingController {
     return this.billing.verify(user.id, dto.razorpay_order_id, dto.razorpay_payment_id, dto.razorpay_signature);
   }
 
+  /** "I paid but see nothing": asks Razorpay about this student's recent unpaid orders and credits any that were paid. */
+  @Post('billing/sync')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async sync(@CurrentUser() user: AuthUser) {
+    const credited = await this.billing.syncPending(user.id);
+    return { credited, entitlements: await this.billing.entitlements(user.id) };
+  }
+
   @Post('coupons/redeem')
   @HttpCode(200)
   @ApiBearerAuth()
