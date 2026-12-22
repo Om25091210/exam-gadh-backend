@@ -70,6 +70,8 @@ export class ContentAdminService {
     if (e.publishVia.field === 'published') return row.published ? 'live' : 'draft';
     if (row.status !== 'published') return row.status as string;
     if (row.publishAt && (row.publishAt as Date) > now) return 'scheduled';
+    if (row.startsAt && (row.startsAt as Date) > now) return 'scheduled';
+    if (row.endsAt && (row.endsAt as Date) <= now) return 'expired';
     if (row.expiresAt && (row.expiresAt as Date) <= now) return 'expired';
     return 'live';
   }

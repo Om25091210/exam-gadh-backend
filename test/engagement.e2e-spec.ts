@@ -104,6 +104,7 @@ describe('notifications, doubts desk, study planner', () => {
       const a = await student('a');
       const b = await student('b');
       await prisma.user.update({ where: { id: a.id }, data: { targetExam: 'cgpsc' } });
+      await prisma.user.update({ where: { id: b.id }, data: { targetExam: 'other-exam' } });
       const start = new Date(clock.now().getTime() + 20 * 60_000);
       await makeTest(prisma, { n: 4, mode: 'live', kind: 'live', startsAt: start, endsAt: new Date(start.getTime() + 3_600_000), title: 'Sunday live' });
       expect(await jobs.liveSoon()).toBe(1);
@@ -241,12 +242,14 @@ describe('notifications, doubts desk, study planner', () => {
   });
 
   describe('study planner', () => {
-    const req = (h: Record<string, string>, body: object = {}) => http().post('/v1/mentor/requests').set(h).send({ examId: 'cgpsc', hoursPerDay: 4, examDate: '2027-01-20', ...body });
+    // always ~12 weeks ahead of the real clock, so the test does not rot as dates pass
+    const examDate = new Date(Date.now() + 84 * 86_400_000).toISOString().slice(0, 10);
+    const req = (h: Record<string, string>, body: object = {}) => http().post('/v1/mentor/requests').set(h).send({ examId: 'cgpsc', hoursPerDay: 4, examDate, ...body });
 
     it('a request creates a draft the student cannot see until the mentor sends it', async () => {
       const s = await student();
       const r = (await req(s.h).expect(201)).body;
-      expect(r).toMatchObject({ status: 'open', plan: null, examDate: '2027-01-20' });
+      expect(r).toMatchObject({ status: 'open', plan: null, examDate });
       expect((await req(s.h).expect(409)).body.error.code).toBe('MENTOR_REQUEST_OPEN');
       const stored = await prisma.mentorRequest.findUniqueOrThrow({ where: { id: r.id } });
       expect((stored.plan as { weeks: unknown[] }).weeks.length).toBeGreaterThan(5);
