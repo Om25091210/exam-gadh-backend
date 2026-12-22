@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -63,12 +64,28 @@ export class StorageService {
     return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.bucket(), Key: key, ResponseContentDisposition: filename ? `attachment; filename="${filename.replace(/[^A-Za-z0-9._-]/g, '_')}"` : undefined }), { expiresIn });
   }
 
-  /** Public images (question/CA pictures) are served by CloudFront. */
+  /** Public images: from the CDN when there is one, otherwise through the API's own /v1/media route. */
   publicUrl(key: string | null | undefined) {
     if (!key) return null;
-    return this.env.mediaCdnDomain ? `https://${this.env.mediaCdnDomain}/${key}` : null;
+    if (this.env.mediaCdnDomain) return `https://${this.env.mediaCdnDomain}/${key}`;
+    const base = this.env.corsOrigins.find((o) => o.startsWith('https://') && !o.includes('//admin.')) ?? this.env.corsOrigins[0];
+    return base ? `${base}/v1/media/${key}` : null;
+  }
+
+  /** Reads one public object (the caller has already checked the key shape). */
+  async readPublic(key: string) {
+    if (!key.startsWith('public/')) return null;
+    try {
+      const o = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket(), Key: key }));
+      return { body: o.Body as Readable, contentType: o.ContentType ?? 'application/octet-stream' };
+    } catch (e) {
+      if ((e as { name?: string }).name === 'NoSuchKey') return null;
+      throw e;
+    }
   }
 }
+
+import { MediaController } from './media.controller';
 
 @Global()
 @Module({
@@ -76,6 +93,7 @@ export class StorageService {
     { provide: S3_CLIENT, inject: [ENV], useFactory: (env: Env) => new S3Client({ region: env.awsRegion }) }, // credentials: the server's IAM role
     StorageService,
   ],
+  controllers: [MediaController],
   exports: [StorageService],
 })
 export class StorageModule {}
