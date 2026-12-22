@@ -8,7 +8,7 @@ import { ENV, Env } from '../../config/env';
 
 export const S3_CLIENT = Symbol('S3_CLIENT');
 
-export type UploadPurpose = 'question-image' | 'material-pdf' | 'ca-image' | 'doubt-image' | 'doubt-audio';
+export type UploadPurpose = 'question-image' | 'material-pdf' | 'ca-image' | 'doubt-image' | 'doubt-audio' | 'banner-image';
 
 interface Rule {
   prefix: (owner?: string) => string;
@@ -25,6 +25,7 @@ const IMG = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const RULES: Record<UploadPurpose, Rule> = {
   'question-image': { prefix: () => 'public/question-images', types: IMG, maxBytes: 1024 * 1024 },
   'ca-image': { prefix: () => 'public/ca-images', types: IMG, maxBytes: 2 * 1024 * 1024 },
+  'banner-image': { prefix: () => 'public/banners', types: IMG, maxBytes: 2 * 1024 * 1024 },
   'material-pdf': { prefix: () => 'materials', types: { 'application/pdf': 'pdf' }, maxBytes: 25 * 1024 * 1024 },
   'doubt-image': { prefix: (o) => `doubts/${o}`, types: IMG, maxBytes: 3 * 1024 * 1024 },
   'doubt-audio': { prefix: (o) => `doubts/${o}`, types: { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg' }, maxBytes: 5 * 1024 * 1024 },

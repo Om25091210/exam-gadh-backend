@@ -31,15 +31,16 @@ export class HomeService {
   async home(userId: string) {
     const now = this.clock.now();
     const today = istDateString(now);
+    const exam = (await this.prisma.user.findUnique({ where: { id: userId }, select: { targetExam: true } }))?.targetExam ?? undefined;
     const [running, live, enrolled, days, results, weak, dailyQuiz, updates, unread, ents] = await Promise.all([
       this.prisma.attempt.findMany({ where: { userId, status: 'in_progress', deadlineAt: { gt: now } }, orderBy: { startedAt: 'desc' }, take: 5, include: { version: { select: { test: { select: { id: true, titleEn: true, titleHi: true } } } }, _count: { select: { answers: true } } } }),
-      this.prisma.testVersion.findMany({ where: { status: 'published', test: { mode: 'live', archived: false, ownerUserId: null }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, { startsAt: { lt: new Date(now.getTime() + 7 * DAY) } }] }, orderBy: { startsAt: 'asc' }, take: 10, include: { test: { select: { id: true, titleEn: true, titleHi: true, examId: true } } } }),
+      this.prisma.testVersion.findMany({ where: { status: 'published', test: { mode: 'live', archived: false, ownerUserId: null, ...(exam ? { examId: exam } : {}) }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, { startsAt: { lt: new Date(now.getTime() + 7 * DAY) } }] }, orderBy: { startsAt: 'asc' }, take: 10, include: { test: { select: { id: true, titleEn: true, titleHi: true, examId: true } } } }),
       this.prisma.enrollment.findMany({ where: { userId, series: { status: 'published' } }, include: { series: { include: { items: { include: { test: { select: { id: true } } } } } } } }),
       this.activeDays(userId),
       this.prisma.attemptResult.findMany({ where: { userId, version: this.releasedFilter(now) }, orderBy: { submittedAt: 'desc' }, take: 10, include: { version: { select: { test: { select: { id: true, titleEn: true, titleHi: true } } } } } }),
       this.weakTopics(userId, 5),
       this.content.dailyQuiz(userId),
-      this.content.updates(),
+      this.content.updates(exam),
       this.prisma.notification.count({ where: { userId, readAt: null } }),
       this.prisma.entitlement.findMany({ where: { userId, revokedAt: null, endsAt: { gt: now } }, orderBy: { endsAt: 'asc' }, include: { plan: { select: { nameEn: true, nameHi: true } } } }),
     ]);

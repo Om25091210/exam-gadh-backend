@@ -62,9 +62,11 @@ export class AttemptsService {
 
     const previous = await this.prisma.attempt.findMany({ where: { userId, testVersionId: v.id }, select: { isRanked: true, attemptNo: true } });
     // While a live window is open there is exactly one (ranked) attempt; afterwards extra attempts are practice only.
-    const limit = windowOpen ? 1 : v.attemptLimit;
+    // A live test is a single sitting: one attempt per student, and only while the window is open (solutions stay readable from the result).
+    if (live && !windowOpen) throw conflict('LIVE_ENDED', 'This live test has ended');
+    const limit = live ? 1 : v.attemptLimit;
     if (limit && previous.length >= limit) throw conflict('ATTEMPT_LIMIT', 'No attempts left for this test');
-    const isPractice = opts.practice === true || !!test.ownerUserId || previous.some((p) => p.isRanked) || (live && !windowOpen);
+    const isPractice = (opts.practice === true && !live) || !!test.ownerUserId || previous.some((p) => p.isRanked);
 
     const durationMs = (v.sectionalTimers ? totalSectionalMinutes(v.sections) : v.durationMin) * 60_000;
     let deadline = new Date(now.getTime() + durationMs);

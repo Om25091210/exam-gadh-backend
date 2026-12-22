@@ -428,7 +428,7 @@ describe('test engine', () => {
   });
 
   describe('live tests', () => {
-    it('opens at the start time, finishes everyone together, ranks one attempt, then allows practice only', async () => {
+    it('opens at the start time, finishes everyone together, ranks one attempt, then closes for good', async () => {
       const startsAt = new Date(Date.now() + 10 * 60_000);
       const endsAt = new Date(Date.now() + 20 * 60_000);
       const t = await makeTest(prisma, { mode: 'live', kind: 'live', startsAt, endsAt, durationMin: 30 });
@@ -441,16 +441,14 @@ describe('test engine', () => {
       await submit(s.h, a.attemptId).expect(200);
       expect((await start(s.h, t.testId).expect(409)).body.error.code).toBe('ATTEMPT_LIMIT'); // one attempt while the window is open
       clock.advance(60 * 60_000);
-      const practice = (await start(s.h, t.testId)).body;
-      expect(practice.isPractice).toBe(true);
+      expect((await start(s.h, t.testId).expect(409)).body.error.code).toBe('LIVE_ENDED'); // a live test is a single sitting
     });
 
-    it('a student who first arrives after the window can only practise', async () => {
+    it('a student who first arrives after the window cannot start it', async () => {
       const t = await makeTest(prisma, { mode: 'live', kind: 'live', startsAt: new Date(Date.now() + 1_000), endsAt: new Date(Date.now() + 60_000), durationMin: 10 });
       const s = await student('late');
       clock.advance(5 * 60_000);
-      const a = (await start(s.h, t.testId)).body;
-      expect(a).toMatchObject({ isPractice: true, isRanked: false });
+      expect((await start(s.h, t.testId).expect(409)).body.error.code).toBe('LIVE_ENDED');
     });
   });
 

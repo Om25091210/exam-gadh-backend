@@ -1,4 +1,4 @@
-export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast';
+export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast' | 'live_new';
 
 interface Template {
   titleEn: string;
@@ -19,6 +19,7 @@ export const DEFAULT_TEMPLATES: Record<NotificationKind, Template> = {
   study_plan_ready: { nudge: false, titleEn: 'Your study plan is ready', titleHi: 'आपकी अध्ययन योजना तैयार है', bodyEn: 'Your mentor has sent your plan up to {{date}}. Open Planner to see it.', bodyHi: 'आपके मेंटर ने {{date}} तक की योजना भेजी है। देखने के लिए प्लानर खोलें।' },
   study_time: { nudge: false, titleEn: 'Time to study! 📚', titleHi: 'पढ़ने का समय! 📚', bodyEn: '{{time}} · {{title}} ({{minutes}} min). Open your study plan.', bodyHi: '{{time}} · {{title}} ({{minutes}} मिनट)। अपना अध्ययन प्लान खोलें।' },
   daily_quiz: { nudge: false, titleEn: "Today's Daily Quiz is live 🎯", titleHi: 'आज की डेली क्विज़ आ गई है 🎯', bodyEn: 'A fresh 10-question quiz is waiting. Premium members can attempt it now.', bodyHi: 'नई क्विज़ आपका इंतज़ार कर रही है। प्रीमियम सदस्य अभी हल कर सकते हैं।' },
+  live_new: { nudge: false, titleEn: '🔴 Live test: {{title}}', titleHi: '🔴 लाइव टेस्ट: {{title}}', bodyEn: 'Starts {{when}}. One attempt only. Be on time. Leaderboard opens the next day.', bodyHi: '{{when}} को शुरू होगा। केवल एक प्रयास। समय पर रहें। लीडरबोर्ड अगले दिन खुलेगा।' },
   broadcast: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
   morning_nudge: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
 };

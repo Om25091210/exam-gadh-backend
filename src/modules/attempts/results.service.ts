@@ -1,3 +1,4 @@
+import { leaderboardOpensAt } from '../tests/live-window';
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../../common/clock';
 import { conflict, notFound } from '../../common/api-error';
@@ -136,7 +137,9 @@ export class ResultsService {
     const test = await this.prisma.test.findFirst({ where: { id: testId, archived: false, ownerUserId: null } });
     if (!test?.publishedVersionId) throw notFound('Test');
     const v = await this.versions.load(test.publishedVersionId);
-    if (v.resultReleaseAt && this.clock.now() < v.resultReleaseAt) return { released: false, resultReleaseAt: v.resultReleaseAt, entries: [], me: null, total: 0 };
+    // A live test's leaderboard opens by itself at midnight (India) after the test ends, unless the admin chose another time.
+    const releaseAt = v.resultReleaseAt ?? (v.test.mode === 'live' ? leaderboardOpensAt(v) : null);
+    if (releaseAt && this.clock.now() < releaseAt) return { released: false, resultReleaseAt: releaseAt, entries: [], me: null, total: 0 };
 
     const where = { testVersionId: v.id, isRanked: true };
     const order = [{ score: 'desc' as const }, { timeSpentSec: 'asc' as const }, { submittedAt: 'asc' as const }];

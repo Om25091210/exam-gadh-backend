@@ -1,3 +1,4 @@
+import { leaderboardOpensAt, liveFinishAt } from './live-window';
 import { Injectable } from '@nestjs/common';
 import { Prisma, TestKind } from '@prisma/client';
 import { AccessService } from '../../access/access.service';
@@ -144,6 +145,43 @@ export class TestsCatalogService {
     };
   }
 
+  /**
+   * The live-test section: live tests of the student's exam as upcoming / open / just ended, each with the clock values the app
+   * needs for its countdown (starts, finishes, leaderboard opens), the student's own sitting, and the server time.
+   */
+  async liveBoard(userId: string, examId?: string) {
+    const now = this.clock.now();
+    const tests = await this.prisma.test.findMany({ where: { ...this.publicWhere(examId), mode: 'live' }, select: { id: true, titleEn: true, titleHi: true, examId: true, access: true, publishedVersionId: true } });
+    const versions = await this.prisma.testVersion.findMany({ where: { id: { in: tests.map((t) => t.publishedVersionId!).filter(Boolean) } }, select: { id: true, startsAt: true, endsAt: true, durationMin: true, questionCount: true, maxScore: true, resultReleaseAt: true } });
+    const vById = new Map(versions.map((v) => [v.id, v]));
+    const [attempts, paid] = await Promise.all([
+      this.prisma.attempt.findMany({ where: { userId, testVersionId: { in: versions.map((v) => v.id) }, isRanked: true }, select: { id: true, status: true, testVersionId: true } }),
+      this.access.hasPaidAccess(userId),
+    ]);
+    const mineBy = new Map(attempts.map((a) => [a.testVersionId, a]));
+    const KEEP_MS = 3 * 86_400_000;
+    const items = tests.flatMap((t) => {
+      const v = vById.get(t.publishedVersionId!);
+      if (!v) return [];
+      const finishAt = liveFinishAt(v);
+      const entryClosesAt = v.endsAt ?? finishAt;
+      const leaderboardAt = v.resultReleaseAt ?? leaderboardOpensAt(v);
+      const state = v.startsAt && v.startsAt > now ? 'upcoming' : !entryClosesAt || now <= entryClosesAt ? 'open' : 'ended';
+      if (state === 'ended' && leaderboardAt && now.getTime() - leaderboardAt.getTime() > KEEP_MS) return [];
+      const mine = mineBy.get(v.id);
+      return [{
+        id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, examId: t.examId, state,
+        startsAt: v.startsAt, entryClosesAt, finishAt, leaderboardAt, leaderboardOpen: !!leaderboardAt && now >= leaderboardAt,
+        durationMin: v.durationMin, questionCount: v.questionCount, maxScore: v.maxScore,
+        locked: t.access === 'paid' && !paid,
+        mine: mine ? { attemptId: mine.id, submitted: mine.status !== 'in_progress' } : null,
+      }];
+    });
+    const rank = { open: 0, upcoming: 1, ended: 2 } as const;
+    items.sort((a, b) => rank[a.state as keyof typeof rank] - rank[b.state as keyof typeof rank] || (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0));
+    return { serverTime: now.toISOString(), items };
+  }
+
   /** Topics of a subject-wise area with their test sets and how many the student has done. */
   async areaTopics(userId: string, area: string, examId?: string) {
     const rows = await this.prisma.$queryRaw<Array<{ code: string; nameEn: string; nameHi: string; subjectCode: string; subjectEn: string; subjectHi: string; sets: bigint; attempted: bigint; free: bigint }>>`
@@ -226,6 +264,8 @@ export class TestsCatalogService {
       startsAt: v.startsAt,
       endsAt: v.endsAt,
       resultReleaseAt: v.resultReleaseAt,
+      finishAt: test.mode === 'live' ? liveFinishAt(v) : null,
+      leaderboardAt: test.mode === 'live' ? (v.resultReleaseAt ?? leaderboardOpensAt(v)) : null,
       instructions: { en: v.instructionsEn, hi: v.instructionsHi },
       myAttempts: attempts,
     };

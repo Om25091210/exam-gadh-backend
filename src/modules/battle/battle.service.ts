@@ -82,10 +82,18 @@ export class BattleService {
       take <= 0
         ? Promise.resolve([] as string[])
         : this.prisma.$queryRaw<Array<{ id: string }>>`
-            SELECT id FROM "Question" WHERE status = 'published' AND type = 'single'
-              AND (${difficulty}::int IS NULL OR difficulty = ${difficulty}::int)
-              AND (${topicCode}::text IS NULL OR "topicCode" = ${topicCode}::text)
-              AND NOT (id::text = ANY(${skip}::text[]))
+            SELECT q.id FROM "Question" q JOIN "Topic" t ON t.code = q."topicCode"
+            WHERE q.status = 'published' AND q.type = 'single'
+              -- a battle round is 10 seconds: only quick factual questions (no maths, reasoning or language passages,
+              -- no pictures, no long stems or options, no arithmetic to work out)
+              AND COALESCE(t.area, '') NOT IN ('maths', 'reasoning', 'language')
+              AND q."passageId" IS NULL AND q."imageKey" IS NULL
+              AND char_length(COALESCE(q.body->'en'->>'stem', '')) <= 170 AND char_length(COALESCE(q.body->'hi'->>'stem', '')) <= 170
+              AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(q.body->'en'->'options', '[]'::jsonb) || COALESCE(q.body->'hi'->'options', '[]'::jsonb)) o WHERE char_length(o) > 60)
+              AND COALESCE(q.body->'en'->>'stem', q.body->'hi'->>'stem', '') !~ '[0-9][0-9.,]*\s*[-+*/x×÷%]\s*[0-9]'
+              AND (${difficulty}::int IS NULL OR q.difficulty = ${difficulty}::int)
+              AND (${topicCode}::text IS NULL OR q."topicCode" = ${topicCode}::text)
+              AND NOT (q.id::text = ANY(${skip}::text[]))
             ORDER BY random() LIMIT ${take}`.then((r) => r.map((x) => x.id));
     const mix = difficultyMix(tier, n);
     const chosen: string[] = [];

@@ -46,7 +46,8 @@ export class NotesService {
     const inLang = subjects.filter((s) => s.category === 'book' && (!f.lang || !s.lang || s.lang === f.lang));
     const examIds = new Set(inLang.map((s) => s.examId).filter(Boolean) as string[]);
     const exams = examRows.filter((e) => examIds.has(e.id));
-    const exam = f.exam && exams.some((e) => e.id === f.exam) ? f.exam : exams[0]?.id;
+    const mine = f.exam ?? (await this.access.examFor(userId));
+    const exam = mine && exams.some((e) => e.id === mine) ? mine : exams[0]?.id;
     const ofExam = inLang.filter((s) => !s.examId || s.examId === exam);
     const stages = (['prelims', 'mains'] as const).filter((st) => ofExam.some((s) => s.stage === 'both' || s.stage === st));
     const stage = f.stage && stages.includes(f.stage) ? f.stage : stages[0];

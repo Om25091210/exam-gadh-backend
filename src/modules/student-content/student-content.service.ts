@@ -96,6 +96,17 @@ export class StudentContentService {
   }
 
   // ------------------------------------------------------------------ updates, FAQs, interview
+  /** Banners live right now for this exam (or every exam), in the admin's order. Hidden entirely (empty list) when there are none. */
+  async banners(examId?: string) {
+    const now = this.clock.now();
+    const rows = await this.prisma.banner.findMany({
+      where: { status: 'published', AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, { OR: [{ examId: null }, ...(examId ? [{ examId }] : [])] }] },
+      orderBy: [{ sort: 'asc' }, { createdAt: 'desc' }],
+      take: 10,
+    });
+    return rows.map((b) => ({ id: b.id, titleEn: b.titleEn, titleHi: b.titleHi, imageUrl: this.storage.publicUrl(b.imageKey), action: b.action, linkUrl: b.action === 'link' ? b.linkUrl : null }));
+  }
+
   async updates(examId?: string) {
     const now = this.clock.now();
     const today = istDayStart(istDateString(now));

@@ -95,3 +95,22 @@ export const noteSchema = z
     published: z.boolean().default(false),
   })
   .refine((n) => new Set(n.sections.map((s) => s.anchor)).size === n.sections.length, { path: ['sections'], message: 'section anchors must be unique' });
+
+export const BANNER_ACTIONS = ['none', 'plans', 'daily_quiz', 'live', 'battle', 'planner', 'tests', 'notes', 'current_affairs', 'mistakes', 'announcements', 'link'] as const;
+export const bannerSchema = z
+  .object({
+    titleEn: rich(120),
+    titleHi: rich(120),
+    imageKey: s3key('public/banners'),
+    action: z.enum(BANNER_ACTIONS).default('none'),
+    linkUrl: url.nullable().optional(),
+    examId: code.nullable().optional(),
+    sort: z.number().int().default(0),
+    status: status.default('draft'),
+    startsAt: date.nullable().optional(),
+    endsAt: date.nullable().optional(),
+  })
+  .superRefine((b, ctx) => {
+    if (b.action === 'link' && !b.linkUrl) ctx.addIssue({ code: 'custom', path: ['linkUrl'], message: 'a link banner needs its https:// address' });
+    if (b.startsAt && b.endsAt && b.endsAt <= b.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'must be after the start time' });
+  });

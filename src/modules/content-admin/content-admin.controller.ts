@@ -105,6 +105,7 @@ export const CONTENT_CONTROLLERS = [
   contentController('materials', 'materials', { read: 'content:read', write: 'content:write' }),
   contentController('current-affairs', 'current-affairs', { read: 'content:read', write: 'content:write' }),
   contentController('announcements', 'announcements', { read: 'content:read', write: 'announcements:write' }),
+  contentController('banners', 'banners', { read: 'content:read', write: 'announcements:write' }),
   contentController('calendar', 'calendar', { read: 'content:read', write: 'content:write' }),
   contentController('faqs', 'faqs', { read: 'content:read', write: 'content:write' }),
   contentController('interview', 'interview', { read: 'content:read', write: 'content:write' }),

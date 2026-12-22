@@ -6,6 +6,7 @@ import { Type } from 'class-transformer';
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { CurrentUser } from '../../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
+import { AccessService } from '../../access/access.service';
 import { TestsCatalogService } from '../tests/tests-catalog.service';
 import { SaveStateDto, StartAttemptDto, SubmitDto } from './attempts.dto';
 import { AttemptsService } from './attempts.service';
@@ -44,37 +45,44 @@ export class AttemptsController {
     private readonly catalog: TestsCatalogService,
     private readonly attempts: AttemptsService,
     private readonly results: ResultsService,
+    private readonly access: AccessService,
   ) {}
 
   @Get('tests')
-  list(@CurrentUser() u: AuthUser, @Query() q: CatalogQuery) {
+  async list(@CurrentUser() u: AuthUser, @Query() q: CatalogQuery) {
     const kinds = q.kinds ? (q.kinds.split(',').map((k) => k.trim()).filter((k) => (Object.values(TestKind) as string[]).includes(k)) as TestKind[]) : undefined;
-    return this.catalog.list(u.id, { ...q, kinds, page: q.page ?? 1, pageSize: q.pageSize ?? 20 });
+    return this.catalog.list(u.id, { ...q, examId: await this.access.examFor(u.id, q.examId), kinds, page: q.page ?? 1, pageSize: q.pageSize ?? 20 });
   }
 
   /** The Test tab's map: counts for full-length, subject-wise, live and exam-special tests. */
   @Get('tests/hub')
-  hub(@CurrentUser() u: AuthUser, @Query('examId') examId?: string) {
-    return this.catalog.hub(u.id, examId);
+  async hub(@CurrentUser() u: AuthUser, @Query('examId') examId?: string) {
+    return this.catalog.hub(u.id, await this.access.examFor(u.id, examId));
+  }
+
+  /** The live-test section (upcoming, open now, just ended) with countdown values. */
+  @Get('tests/live')
+  async live(@CurrentUser() u: AuthUser, @Query('examId') examId?: string) {
+    return this.catalog.liveBoard(u.id, await this.access.examFor(u.id, examId));
   }
 
   /** Topic list (with the number of test sets) of one subject-wise area. */
   @Get('tests/areas/:area/topics')
-  areaTopics(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
-    return this.catalog.areaTopics(u.id, area.slice(0, 20), examId);
+  async areaTopics(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
+    return this.catalog.areaTopics(u.id, area.slice(0, 20), await this.access.examFor(u.id, examId));
   }
 
   /** Subjects of one subject-wise area with paper / set counts. */
   @Get('tests/areas/:area/subjects')
-  areaSubjects(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
-    return this.catalog.areaSubjects(u.id, area.slice(0, 20), examId);
+  async areaSubjects(@CurrentUser() u: AuthUser, @Param('area') area: string, @Query('examId') examId?: string) {
+    return this.catalog.areaSubjects(u.id, area.slice(0, 20), await this.access.examFor(u.id, examId));
   }
 
   /** Find a subject or chapter by name (English or Hindi). */
   @Get('tests/search')
-  search(@Query('q') q?: string, @Query('examId') examId?: string) {
+  async search(@CurrentUser() u: AuthUser, @Query('q') q?: string, @Query('examId') examId?: string) {
     const term = (q ?? '').trim().slice(0, 60);
-    return term.length < 2 ? { subjects: [], topics: [] } : this.catalog.search(term, examId);
+    return term.length < 2 ? { subjects: [], topics: [] } : this.catalog.search(term, await this.access.examFor(u.id, examId));
   }
 
   @Get('tests/:id')

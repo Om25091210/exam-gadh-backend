@@ -4,7 +4,7 @@ import { zod } from '../../common/zod';
 import { AdminController, RequirePermission } from '../admin-auth/admin.decorators';
 import { StorageService } from './storage.service';
 
-const body = z.object({ purpose: z.enum(['question-image', 'ca-image', 'material-pdf']), contentType: z.string().max(100) });
+const body = z.object({ purpose: z.enum(['question-image', 'ca-image', 'material-pdf', 'banner-image']), contentType: z.string().max(100) });
 
 @AdminController('uploads')
 export class AdminUploadsController {

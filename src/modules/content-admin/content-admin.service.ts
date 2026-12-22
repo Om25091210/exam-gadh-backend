@@ -5,7 +5,7 @@ import { ApiError, badRequest, conflict, notFound } from '../../common/api-error
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminPrincipal } from '../admin-auth/admin-auth.types';
 import { AuditService } from '../audit/audit.service';
-import { announcementSchema, calendarSchema, cannedSchema, currentAffairSchema, faqSchema, interviewSchema, materialSchema, noteSchema, templateSchema } from './content.schemas';
+import { announcementSchema, bannerSchema, calendarSchema, cannedSchema, currentAffairSchema, faqSchema, interviewSchema, materialSchema, noteSchema, templateSchema } from './content.schemas';
 
 type Actor = { admin: AdminPrincipal; ip?: string };
 type Delegate = {
@@ -33,6 +33,7 @@ export const ENTITIES: Record<string, EntityConfig> = {
   materials: { name: 'Material', delegate: 'material', idField: 'id', schema: materialSchema, publishVia: { field: 'status' }, search: ['titleEn', 'titleHi'], orderBy: [{ sort: 'asc' }, { createdAt: 'desc' }], filters: ['status', 'examId', 'subjectCode', 'kind', 'access'] },
   'current-affairs': { name: 'Current affair', delegate: 'currentAffair', idField: 'id', schema: currentAffairSchema, publishVia: { field: 'status' }, search: ['titleEn', 'titleHi'], orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], filters: ['status', 'category', 'topicCode', 'access'] },
   announcements: { name: 'Announcement', delegate: 'announcement', idField: 'id', schema: announcementSchema, publishVia: { field: 'status' }, search: ['titleEn', 'titleHi'], orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }], filters: ['status', 'examId', 'kind'] },
+  banners: { name: 'Banner', delegate: 'banner', idField: 'id', schema: bannerSchema, publishVia: { field: 'status' }, search: ['titleEn', 'titleHi'], orderBy: [{ sort: 'asc' }, { createdAt: 'desc' }], filters: ['status', 'examId', 'action'] },
   calendar: { name: 'Calendar event', delegate: 'calendarEvent', idField: 'id', schema: calendarSchema, search: ['labelEn', 'labelHi'], orderBy: [{ date: 'asc' }], filters: ['examId', 'stage'] },
   faqs: { name: 'FAQ', delegate: 'faq', idField: 'id', schema: faqSchema, search: ['qEn', 'qHi', 'keywords'], orderBy: [{ qEn: 'asc' }], filters: [] },
   interview: { name: 'Interview question', delegate: 'interviewQuestion', idField: 'id', schema: interviewSchema, search: ['qEn', 'qHi'], orderBy: [{ category: 'asc' }, { qEn: 'asc' }], filters: ['examId', 'category'] },

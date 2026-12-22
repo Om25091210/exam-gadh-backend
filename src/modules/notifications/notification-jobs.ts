@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { Clock } from '../../common/clock';
-import { istDateString } from '../../common/ist';
+import { istDateString, istLabel } from '../../common/ist';
 import { stripMarkers } from '../../common/rich-text';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
@@ -47,8 +47,8 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   async runOnce() {
-    const [results, expiring, live, study, quiz, morning, announcements] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge(), this.announceLive()]);
-    return { results, expiring, live, study, quiz, morning, announcements };
+    const [results, expiring, live, study, quiz, morning, announcements, liveNew] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge(), this.announceLive(), this.announceLiveTests()]);
+    return { results, expiring, live, study, quiz, morning, announcements, liveNew };
   }
 
   /** "Today's daily quiz is live" to every active student: everyone is told, only premium members may attempt it. Once per quiz date. */
@@ -159,6 +159,32 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
     return sent;
   }
 
+  /**
+   * "A live test is scheduled" to every student of that exam (students who have not chosen an exam yet are told too), once per
+   * published version. Only versions published in the last 3 days that have not finished yet are looked at.
+   */
+  async announceLiveTests(): Promise<number> {
+    const now = this.clock.now();
+    const versions = await this.prisma.testVersion.findMany({
+      where: { status: 'published', publishedAt: { gte: new Date(now.getTime() - 3 * DAY) }, test: { mode: 'live', archived: false, ownerUserId: null, publishedVersionId: { not: null } }, startsAt: { not: null }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] },
+      include: { test: { select: { id: true, titleEn: true, titleHi: true, examId: true, publishedVersionId: true } } },
+      take: 20,
+    });
+    let sent = 0;
+    for (const v of versions) {
+      if (v.test.publishedVersionId !== v.id) continue; // an older version of the same test
+      const when = istLabel(v.startsAt!);
+      sent += await this.notifications.notifyAll(
+        'live_new',
+        { title: v.test.titleEn, when: `${when} IST` },
+        `livenew:${v.id}`,
+        { screen: 'live', testId: v.test.id },
+        { OR: [{ targetExam: v.test.examId }, { targetExam: null }] },
+      );
+    }
+    return sent;
+  }
+
   /** Live tests starting in the next 30 minutes, for students whose target exam matches. */
   async liveSoon(): Promise<number> {
     const now = this.clock.now();
@@ -168,9 +194,9 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
     });
     let sent = 0;
     for (const v of versions) {
-      const users = await this.prisma.user.findMany({ where: { status: 'active', deletedAt: null, targetExam: v.test.examId }, select: { id: true }, take: 5000 });
+      const users = await this.prisma.user.findMany({ where: { status: 'active', deletedAt: null, OR: [{ targetExam: v.test.examId }, { targetExam: null }] }, select: { id: true }, take: 5000 });
       for (const u of users) {
-        if (await this.notifications.notify({ userId: u.id, kind: 'live_test', vars: { title: v.test.titleEn, time: v.startsAt!.toISOString().slice(11, 16) + ' UTC' }, dedupeKey: `live:${v.id}`, data: { testId: v.test.id } })) sent++;
+        if (await this.notifications.notify({ userId: u.id, kind: 'live_test', vars: { title: v.test.titleEn, time: `${istLabel(v.startsAt!)} IST` }, dedupeKey: `live:${v.id}`, data: { testId: v.test.id } })) sent++;
       }
     }
     return sent;

@@ -7,6 +7,7 @@ import { AuthUser, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { badRequest, notFound } from '../../common/api-error';
 import { istDateString } from '../../common/ist';
 import { zod } from '../../common/zod';
+import { AccessService } from '../../access/access.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminController, RequirePermission } from '../admin-auth/admin.decorators';
 import { caQuery, materialQuery, monthQuery, pyqQuery, StudentContentService } from './student-content.service';
@@ -21,7 +22,7 @@ const interviewQuery = z.object({ examId: z.string().max(40).optional(), categor
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class StudentContentController {
-  constructor(private readonly svc: StudentContentService) {}
+  constructor(private readonly svc: StudentContentService, private readonly access: AccessService) {}
 
   @Get('ca')
   ca(@CurrentUser() u: AuthUser, @Query(zod(caQuery)) q: z.infer<typeof caQuery>) {
@@ -45,8 +46,13 @@ export class StudentContentController {
   }
 
   @Get('updates')
-  updates(@Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
-    return this.svc.updates(q.examId);
+  async updates(@CurrentUser() u: AuthUser, @Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
+    return this.svc.updates(await this.access.examFor(u.id, q.examId));
+  }
+
+  @Get('banners')
+  async banners(@CurrentUser() u: AuthUser, @Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
+    return this.svc.banners(await this.access.examFor(u.id, q.examId));
   }
 
   @Get('faqs')
@@ -55,13 +61,13 @@ export class StudentContentController {
   }
 
   @Get('interview')
-  interview(@Query(zod(interviewQuery)) q: z.infer<typeof interviewQuery>) {
-    return this.svc.interview(q.examId, q.category);
+  async interview(@CurrentUser() u: AuthUser, @Query(zod(interviewQuery)) q: z.infer<typeof interviewQuery>) {
+    return this.svc.interview(await this.access.examFor(u.id, q.examId), q.category);
   }
 
   @Get('materials')
-  materials(@CurrentUser() u: AuthUser, @Query(zod(materialQuery)) q: z.infer<typeof materialQuery>) {
-    return this.svc.materials(u.id, q);
+  async materials(@CurrentUser() u: AuthUser, @Query(zod(materialQuery)) q: z.infer<typeof materialQuery>) {
+    return this.svc.materials(u.id, { ...q, examId: await this.access.examFor(u.id, q.examId) });
   }
 
   @Put('notes/:id/like')
@@ -80,18 +86,18 @@ export class StudentContentController {
   }
 
   @Get('pyq')
-  pyq(@CurrentUser() u: AuthUser, @Query(zod(pyqQuery)) q: z.infer<typeof pyqQuery>) {
-    return this.svc.pyq(u.id, q);
+  async pyq(@CurrentUser() u: AuthUser, @Query(zod(pyqQuery)) q: z.infer<typeof pyqQuery>) {
+    return this.svc.pyq(u.id, { ...q, examId: await this.access.examFor(u.id, q.examId) });
   }
 
   @Get('pyq/frequency')
-  pyqFrequency(@Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
-    return this.svc.pyqFrequency(q.examId);
+  async pyqFrequency(@CurrentUser() u: AuthUser, @Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
+    return this.svc.pyqFrequency(await this.access.examFor(u.id, q.examId));
   }
 
   @Get('series')
-  series(@CurrentUser() u: AuthUser, @Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
-    return this.svc.seriesList(u.id, q.examId);
+  async series(@CurrentUser() u: AuthUser, @Query(zod(examOnly)) q: z.infer<typeof examOnly>) {
+    return this.svc.seriesList(u.id, await this.access.examFor(u.id, q.examId));
   }
 
   @Get('series/:id')

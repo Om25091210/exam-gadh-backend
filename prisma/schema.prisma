@@ -516,6 +516,26 @@ model Announcement {
   @@index([status, publishAt])
 }
 
+/// Promotion banners shown as a carousel at the top of the student Home. Shown only while published and inside startsAt..endsAt.
+model Banner {
+  id        String        @id @default(uuid()) @db.Uuid
+  titleEn   String // admin label and the picture's accessible description
+  titleHi   String
+  imageKey  String // public/banners/<uuid>.<ext>
+  /// where a tap goes: none | plans | daily_quiz | live | battle | planner | tests | notes | current_affairs | mistakes | announcements | link
+  action    String        @default("none")
+  linkUrl   String? // only for action = link
+  examId    String? // null = every exam
+  sort      Int           @default(0)
+  status    ContentStatus @default(draft)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, startsAt, endsAt])
+}
+
 model CalendarEvent {
   id        String     @id @default(uuid()) @db.Uuid
   examId    String
