@@ -101,14 +101,14 @@ export class CommerceAdminService {
     };
     const [total, items, sums] = await Promise.all([
       this.prisma.order.count({ where }),
-      this.prisma.order.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { user: { select: { id: true, name: true } }, plan: { select: { id: true, nameEn: true } } } }),
+      this.prisma.order.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { user: { select: { id: true, name: true } }, plan: { select: { id: true, nameEn: true } }, test: { select: { id: true, titleEn: true } } } }),
       this.prisma.order.aggregate({ where, _sum: { amountPaise: true } }),
     ]);
     return { page: q.page, pageSize: q.pageSize, total, totalAmountPaise: sums._sum.amountPaise ?? 0, items };
   }
 
   async order(id: string) {
-    const o = await this.prisma.order.findUnique({ where: { id }, include: { user: { select: { id: true, name: true, email: true } }, plan: true, payments: { orderBy: { createdAt: 'asc' }, select: { id: true, razorpayPaymentId: true, amountPaise: true, status: true, method: true, createdAt: true } }, entitlement: true } });
+    const o = await this.prisma.order.findUnique({ where: { id }, include: { user: { select: { id: true, name: true, email: true } }, plan: true, test: { select: { id: true, titleEn: true } }, payments: { orderBy: { createdAt: 'asc' }, select: { id: true, razorpayPaymentId: true, amountPaise: true, status: true, method: true, createdAt: true } }, entitlement: true } });
     if (!o) throw notFound('Order');
     const invoice = await this.prisma.invoice.findUnique({ where: { orderId: id } });
     return { ...o, invoice };
