@@ -19,7 +19,7 @@ const PUBLIC_ROUTES = new Set([
   'ContentController.subjects',
   'BillingController.plans',
   'BillingController.webhook', // authenticated by HMAC of the body
-  'MediaController.get', // public pictures only: the key must be public/<folder>/<random>.png|jpg|webp
+  'MediaController.get', 'AppConfigController.version', // public pictures only: the key must be public/<folder>/<random>.png|jpg|webp
   'AuthController.google',
   'AuthController.refresh',
   'AdminAuthController.login', // the sign-in entry point itself

@@ -1,4 +1,4 @@
-export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast' | 'live_new';
+export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast' | 'live_new' | 'test_new' | 'ticket_reply';
 
 interface Template {
   titleEn: string;
@@ -20,6 +20,8 @@ export const DEFAULT_TEMPLATES: Record<NotificationKind, Template> = {
   study_time: { nudge: false, titleEn: 'Time to study! 📚', titleHi: 'पढ़ने का समय! 📚', bodyEn: '{{time}} · {{title}} ({{minutes}} min). Open your study plan.', bodyHi: '{{time}} · {{title}} ({{minutes}} मिनट)। अपना अध्ययन प्लान खोलें।' },
   daily_quiz: { nudge: false, titleEn: "Today's Daily Quiz is live 🎯", titleHi: 'आज की डेली क्विज़ आ गई है 🎯', bodyEn: 'A fresh 10-question quiz is waiting. Premium members can attempt it now.', bodyHi: 'नई क्विज़ आपका इंतज़ार कर रही है। प्रीमियम सदस्य अभी हल कर सकते हैं।' },
   live_new: { nudge: false, titleEn: '🔴 Live test: {{title}}', titleHi: '🔴 लाइव टेस्ट: {{title}}', bodyEn: 'Starts {{when}}. One attempt only. Be on time. Leaderboard opens the next day.', bodyHi: '{{when}} को शुरू होगा। केवल एक प्रयास। समय पर रहें। लीडरबोर्ड अगले दिन खुलेगा।' },
+  test_new: { nudge: false, titleEn: '🆕 New test: {{title}}', titleHi: '🆕 नया टेस्ट: {{title}}', bodyEn: 'A new test is ready for you. Tap to see it and start.', bodyHi: 'आपके लिए एक नया टेस्ट तैयार है। देखने और शुरू करने के लिए टैप करें।' },
+  ticket_reply: { nudge: false, titleEn: 'Support replied to your request', titleHi: 'सपोर्ट ने आपके अनुरोध का जवाब दिया', bodyEn: '{{subject}}: tap to read the answer.', bodyHi: '{{subject}}: जवाब पढ़ने के लिए टैप करें।' },
   broadcast: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
   morning_nudge: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
 };

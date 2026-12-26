@@ -20,13 +20,13 @@ import { AdminOpsModule } from './modules/admin-ops/admin-ops.module';
 import { CommerceAdminModule } from './modules/commerce-admin/commerce-admin.module';
 import { ContentAdminModule } from './modules/content-admin/content-admin.module';
 import { StorageModule } from './modules/storage/storage.service';
-import { TranslateModule } from './modules/translate/translate.controller';
 import { NotesModule } from './modules/notes/notes.module';
 import { StudentContentModule } from './modules/student-content/student-content.module';
 import { StudentMeModule } from './modules/student-me/student-me.module';
 import { MentorModule } from './modules/mentor/mentor.module';
 import { StudyPlannerModule } from './modules/study-planner/study-planner.module';
 import { DoubtsModule } from './modules/doubts/doubts.module';
+import { SupportModule } from './modules/support/support.module';
 import { BattleModule } from './modules/battle/battle.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AdminUploadsController } from './modules/storage/uploads.controller';
@@ -78,13 +78,13 @@ class ConfigModule {}
     CommerceAdminModule,
     ContentAdminModule,
     StorageModule,
-    TranslateModule,
     StudentContentModule,
     NotesModule,
     StudentMeModule,
     MentorModule,
     StudyPlannerModule,
     DoubtsModule,
+    SupportModule,
     BattleModule,
     NotificationsModule,
     AttemptsModule,

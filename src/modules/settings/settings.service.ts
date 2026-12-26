@@ -20,6 +20,11 @@ export const SETTING_DEFAULTS = {
   'doubts.slaHours': 48,
   'notifications.quietHours': [22, 7] as [number, number],
   'notifications.dailyCap': 2,
+  // Android app updates: the newest build on Play, the oldest build still allowed to run (older ones must update), and the store page.
+  'app.latestVersionCode': 1,
+  'app.minVersionCode': 1,
+  'app.latestVersionName': '1.0.0',
+  'app.storeUrl': 'https://play.google.com/store/apps/details?id=com.examgadh.app',
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

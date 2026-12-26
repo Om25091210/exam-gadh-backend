@@ -28,6 +28,8 @@ export interface FinishedPlayer {
   bestStreak: number;
 }
 
+const CG_EXAMS = (process.env.BATTLE_CG_EXAMS ?? '002').split(',').map((x) => x.trim()).filter(Boolean);
+
 @Injectable()
 export class BattleService {
   readonly config: BattleConfig = battleConfig();
@@ -75,8 +77,10 @@ export class BattleService {
    */
   async pickQuestions(topicCode: string | null, tier: number, userIds: string[] = []): Promise<BattleQuestion[] | null> {
     const n = this.config.questions;
-    // questions come from the first player's exam (plus those shared by every exam)
-    const examId = userIds.length ? ((await this.prisma.user.findUnique({ where: { id: userIds[0] }, select: { targetExam: true } }))?.targetExam ?? null) : null;
+    // Battles draw from the whole question bank, whichever exam a question was added under: general knowledge is common to every
+    // exam. Only Chhattisgarh-specific topics are kept for the exam(s) that ask them (CGPSC), and only when every player is on one.
+    const exams = userIds.length ? (await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { targetExam: true } })).map((u) => u.targetExam) : [];
+    const cgOk = exams.length === 0 || exams.every((e) => !!e && CG_EXAMS.includes(e));
     const recent = userIds.length
       ? (await this.prisma.battle.findMany({ where: { status: { not: 'cancelled' }, players: { some: { userId: { in: userIds } } } }, orderBy: { startedAt: 'desc' }, take: 6, select: { questionIds: true } })).flatMap((b) => b.questionIds)
       : [];
@@ -93,7 +97,7 @@ export class BattleService {
               AND char_length(COALESCE(q.body->'en'->>'stem', '')) <= 170 AND char_length(COALESCE(q.body->'hi'->>'stem', '')) <= 170
               AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(q.body->'en'->'options', '[]'::jsonb) || COALESCE(q.body->'hi'->'options', '[]'::jsonb)) o WHERE char_length(o) > 60)
               AND COALESCE(q.body->'en'->>'stem', q.body->'hi'->>'stem', '') !~ '[0-9][0-9.,]*\s*[-+*/x×÷%]\s*[0-9]'
-              AND (q."examId" IS NULL OR ${examId}::text IS NULL OR q."examId" = ${examId}::text)
+              AND (${cgOk}::boolean OR COALESCE(t.area, '') <> 'cg_gs')
               AND (${difficulty}::int IS NULL OR q.difficulty = ${difficulty}::int)
               AND (${topicCode}::text IS NULL OR q."topicCode" = ${topicCode}::text)
               AND NOT (q.id::text = ANY(${skip}::text[]))

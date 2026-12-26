@@ -47,8 +47,8 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   async runOnce() {
-    const [results, expiring, live, study, quiz, morning, announcements, liveNew] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge(), this.announceLive(), this.announceLiveTests()]);
-    return { results, expiring, live, study, quiz, morning, announcements, liveNew };
+    const [results, expiring, live, study, quiz, morning, announcements, liveNew, testNew] = await Promise.all([this.resultsReleased(), this.plansExpiring(), this.liveSoon(), this.studyTime(), this.dailyQuizToday(), this.morningNudge(), this.announceLive(), this.announceLiveTests(), this.announceNewTests()]);
+    return { results, expiring, live, study, quiz, morning, announcements, liveNew, testNew };
   }
 
   /** "Today's daily quiz is live" to every active student: everyone is told, only premium members may attempt it. Once per quiz date. */
@@ -181,6 +181,34 @@ export class NotificationJobs implements OnApplicationBootstrap, OnModuleDestroy
         { screen: 'live', testId: v.test.id },
         { OR: [{ targetExam: v.test.examId }, { targetExam: null }] },
       );
+    }
+    return sent;
+  }
+
+  /**
+   * "A new test is ready" for students of that exam when an exam special, previous-year paper, sectional, subject or topic test is
+   * published for the first time. Live tests have their own message and daily quizzes theirs. One or two tests are named; a bulk
+   * publish (three or more in the same half hour) becomes a single "N new tests" message instead of a flood.
+   */
+  async announceNewTests(): Promise<number> {
+    const now = this.clock.now();
+    const versions = await this.prisma.testVersion.findMany({
+      where: { status: 'published', version: 1, publishedAt: { gte: new Date(now.getTime() - 30 * 60_000) }, test: { mode: 'static', archived: false, ownerUserId: null, kind: { notIn: ['daily', 'live'] }, publishedVersionId: { not: null } } },
+      include: { test: { select: { id: true, titleEn: true, examId: true } } },
+      orderBy: { publishedAt: 'asc' },
+      take: 200,
+    });
+    const byExam = new Map<string, typeof versions>();
+    for (const v of versions) byExam.set(v.test.examId, [...(byExam.get(v.test.examId) ?? []), v]);
+    let sent = 0;
+    for (const [examId, list] of byExam) {
+      const audience = { OR: [{ targetExam: examId }, { targetExam: null }] };
+      if (list.length <= 2) {
+        for (const v of list) sent += await this.notifications.notifyAll('test_new', { title: v.test.titleEn }, `testnew:${v.id}`, { screen: 'test', testId: v.test.id }, audience);
+      } else {
+        const first = list[0];
+        sent += await this.notifications.notifyAll('test_new', { title: `${list.length} new tests` }, `testnew:batch:${examId}:${first.id}`, { screen: 'tests' }, audience);
+      }
     }
     return sent;
   }

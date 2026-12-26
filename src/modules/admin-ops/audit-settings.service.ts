@@ -33,6 +33,10 @@ export const SETTING_SCHEMAS: Record<SettingKey, z.ZodType> = {
   'doubts.slaHours': z.number().int().min(1).max(240),
   'notifications.quietHours': z.tuple([hours, hours]),
   'notifications.dailyCap': z.number().int().min(0).max(20),
+  'app.latestVersionCode': z.number().int().min(1).max(10_000_000),
+  'app.minVersionCode': z.number().int().min(1).max(10_000_000),
+  'app.latestVersionName': z.string().min(1).max(20),
+  'app.storeUrl': z.string().url().max(300).startsWith('https://'),
 };
 
 @Injectable()

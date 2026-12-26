@@ -12,7 +12,7 @@ import { PushService } from './push.service';
 import { DEFAULT_TEMPLATES, NotificationKind, render } from './templates';
 
 /** Kinds that also go to the phone. study_time is a local alarm on the device already. */
-const PUSHED = new Set<NotificationKind>(['result_ready', 'live_test', 'doubt_answered', 'announcement', 'plan_expiring', 'study_plan_ready', 'daily_quiz', 'morning_nudge', 'broadcast', 'live_new']);
+const PUSHED = new Set<NotificationKind>(['result_ready', 'live_test', 'doubt_answered', 'announcement', 'plan_expiring', 'study_plan_ready', 'daily_quiz', 'morning_nudge', 'broadcast', 'live_new', 'test_new', 'ticket_reply']);
 
 export const listQuery = z.object({ ...pageQuery, unread: z.enum(['true', 'false']).optional() });
 

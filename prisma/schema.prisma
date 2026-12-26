@@ -127,6 +127,7 @@ model User {
   attempts      Attempt[]
   entitlements  Entitlement[]
   orders        Order[]
+  supportTickets SupportTicket[]
   testPurchases TestPurchase[]
   enrollments   Enrollment[]
   bookmarks     Bookmark[]
@@ -1319,4 +1320,24 @@ model SyllabusUnit {
 
   @@unique([examId, code])
   @@index([examId, stage, sort])
+}
+
+/// A help request a student wrote in the app's Help Center. Staff see open ones highlighted in the admin panel, oldest first.
+model SupportTicket {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  category   String // payment | account | test | content | app | other
+  subject    String
+  message    String
+  status     String    @default("open") // open | in_progress | resolved
+  adminReply String?
+  repliedAt  DateTime?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

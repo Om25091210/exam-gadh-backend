@@ -1,11 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { TranslateService } from '../src/modules/translate/translate.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { baseTaxonomy, makeTest } from './fixtures';
+import { NotificationJobs } from '../src/modules/notifications/notification-jobs';
 import { bearer, createApp, FakeClock, login, resetDb, rzpSignature, signedInAdmin } from './helpers';
 
-describe('exam scope, pay-per-test, translation', () => {
+describe('exam scope, pay-per-test', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let clock: FakeClock;
@@ -76,14 +76,19 @@ describe('exam scope, pay-per-test, translation', () => {
     await http().post('/v1/billing/test-orders').set(other.h).send({ testId: free.testId }).expect(400);
   });
 
-  it('admin translation keeps markers and needs a signed-in editor', async () => {
-    const svc = app.get(TranslateService);
-    const calls: string[] = [];
-    jest.spyOn(svc as unknown as { one: (t: string) => Promise<string> }, 'one').mockImplementation(async (t: string) => { calls.push(t); return `HI(${t})`; });
-    const admin = await signedInAdmin(app, prisma, clock, 'ADMIN');
-    await http().post('/v1/admin/translate').send({ texts: ['a'] }).expect(401);
-    const r = await http().post('/v1/admin/translate').set(admin.headers).send({ texts: ['The [b]capital[/b] of [sub]CG[/sub] is Raipur', '123'] }).expect(200);
-    expect(r.body.texts[0]).toBe('HI(The )[b]HI(capital)[/b]HI( of )[sub]HI(CG)[/sub]HI( is Raipur)');
-    expect(r.body.texts[1]).toBe('123');
+  it('a newly published special test is announced to the exam\'s students; a bulk publish is one message', async () => {
+    const a = await student('a', 'cgpsc');
+    const other = await student('b', 'si');
+    const jobs = app.get(NotificationJobs);
+    const t = await makeTest(prisma, { n: 3, title: 'Special PYQ', kind: 'pyq' });
+    await prisma.testVersion.updateMany({ where: { testId: t.testId }, data: { status: 'published', publishedAt: clock.now() } });
+    await prisma.test.update({ where: { id: t.testId }, data: { publishedVersionId: (await prisma.testVersion.findFirstOrThrow({ where: { testId: t.testId } })).id } });
+    await jobs.runOnce();
+    await jobs.runOnce(); // never twice
+    const mine = (await http().get('/v1/notifications').set(a.h).expect(200)).body.items.filter((n: { kind: string }) => n.kind === 'test_new');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].titleEn).toContain('Special PYQ');
+    const theirs = (await http().get('/v1/notifications').set(other.h).expect(200)).body.items.filter((n: { kind: string }) => n.kind === 'test_new');
+    expect(theirs).toHaveLength(0);
   });
 });

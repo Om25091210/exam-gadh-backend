@@ -58,7 +58,7 @@ export class DashboardService {
       FROM generate_series(date_trunc('day', ${from}::timestamptz), date_trunc('day', ${to}::timestamptz), interval '1 day') AS d(day)
       ORDER BY d.day`;
 
-    const [failedPayments, openReports, doubtsOverdue, doubtsDueSoon, upcomingLive, failedImports, expiring, pendingReview] = await Promise.all([
+    const [failedPayments, openReports, doubtsOverdue, doubtsDueSoon, upcomingLive, failedImports, expiring, pendingReview, helpOverdue, helpOpen] = await Promise.all([
       this.prisma.order.count({ where: { status: 'failed', createdAt: { gte: sinceDay } } }),
       this.prisma.questionReport.count({ where: { status: 'open' } }),
       this.prisma.doubt.count({ where: { status: 'open', slaDueAt: { lt: now } } }),
@@ -67,8 +67,12 @@ export class DashboardService {
       this.prisma.importJob.count({ where: { status: 'failed', createdAt: { gte: sinceWeek } } }),
       this.prisma.entitlement.count({ where: { ...activeEnt, endsAt: { gt: now, lt: new Date(now.getTime() + 7 * DAY) } } }),
       this.prisma.question.count({ where: { status: 'in_review' } }),
+      this.prisma.supportTicket.count({ where: { status: { not: 'resolved' }, createdAt: { lt: new Date(now.getTime() - 24 * 3_600_000) } } }),
+      this.prisma.supportTicket.count({ where: { status: { not: 'resolved' } } }),
     ]);
     const alerts = [
+      { key: 'help_overdue', level: 'critical', count: helpOverdue, text: 'help requests have waited over 24 hours: answer them first' },
+      { key: 'help_open', level: 'warning', count: helpOpen - helpOverdue, text: 'help requests are waiting for an answer' },
       { key: 'failed_payments', level: 'warning', count: failedPayments, text: 'failed payments in the last 24 hours' },
       { key: 'doubts_overdue', level: 'critical', count: doubtsOverdue, text: 'doubts are past their answer deadline' },
       { key: 'doubts_due_soon', level: 'warning', count: doubtsDueSoon, text: 'doubts are due within 6 hours' },

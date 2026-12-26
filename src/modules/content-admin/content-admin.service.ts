@@ -82,7 +82,8 @@ export class ContentAdminService {
     for (const f of e.filters) {
       if (q[f] === undefined || q[f] === '') continue;
       // an exam's list also shows what is marked for every exam
-      if (f === 'examId') where.AND = [{ OR: [{ examId: q[f] }, { examId: null }] }];
+      // (only where the column can be empty: calendar and interview rows always belong to one exam)
+      if (f === 'examId' && !['calendarEvent', 'interviewQuestion'].includes(e.delegate)) where.AND = [{ OR: [{ examId: q[f] }, { examId: null }] }];
       else where[f] = f === 'published' ? q[f] === 'true' : q[f];
     }
     if (q.q) where.OR = e.search.map((f) => ({ [f]: { contains: String(q.q), mode: 'insensitive' } }));
