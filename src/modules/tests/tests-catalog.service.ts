@@ -55,6 +55,7 @@ export class TestsCatalogService {
       this.access.hasPaidAccess(userId),
     ]);
     const versionIds = tests.map((t) => t.publishedVersionId!).filter(Boolean);
+    const bought = await this.access.boughtTests(userId, tests.filter((t) => t.pricePaise).map((t) => t.id));
     // Three batched queries instead of one per test (no N+1).
     const [versions, attempts, bests] = await Promise.all([
       this.prisma.testVersion.findMany({ where: { id: { in: versionIds } }, select: { id: true, durationMin: true, questionCount: true, maxScore: true, startsAt: true, endsAt: true, resultReleaseAt: true, sectionalTimers: true, attemptLimit: true } }),
@@ -99,7 +100,9 @@ export class TestsCatalogService {
           endsAt: v.endsAt,
           resultReleaseAt: v.resultReleaseAt,
           live: t.mode === 'live' && (!v.endsAt || now <= v.endsAt),
-          locked: t.access === 'paid' && !paid,
+          pricePaise: t.pricePaise,
+          purchased: bought.has(t.id),
+          locked: this.access.isLocked(t, paid, bought.has(t.id)),
           mine: { attempts: m?.count ?? 0, inProgressAttemptId: m?.running ?? null, bestScore: best.get(t.publishedVersionId!) ?? null },
         };
       }),
@@ -151,7 +154,7 @@ export class TestsCatalogService {
    */
   async liveBoard(userId: string, examId?: string) {
     const now = this.clock.now();
-    const tests = await this.prisma.test.findMany({ where: { ...this.publicWhere(examId), mode: 'live' }, select: { id: true, titleEn: true, titleHi: true, examId: true, access: true, publishedVersionId: true } });
+    const tests = await this.prisma.test.findMany({ where: { ...this.publicWhere(examId), mode: 'live' }, select: { id: true, titleEn: true, titleHi: true, examId: true, access: true, pricePaise: true, publishedVersionId: true } });
     const versions = await this.prisma.testVersion.findMany({ where: { id: { in: tests.map((t) => t.publishedVersionId!).filter(Boolean) } }, select: { id: true, startsAt: true, endsAt: true, durationMin: true, questionCount: true, maxScore: true, resultReleaseAt: true } });
     const vById = new Map(versions.map((v) => [v.id, v]));
     const [attempts, paid] = await Promise.all([
@@ -159,6 +162,7 @@ export class TestsCatalogService {
       this.access.hasPaidAccess(userId),
     ]);
     const mineBy = new Map(attempts.map((a) => [a.testVersionId, a]));
+    const bought = await this.access.boughtTests(userId, tests.filter((t) => t.pricePaise).map((t) => t.id));
     const KEEP_MS = 3 * 86_400_000;
     const items = tests.flatMap((t) => {
       const v = vById.get(t.publishedVersionId!);
@@ -173,7 +177,8 @@ export class TestsCatalogService {
         id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, examId: t.examId, state,
         startsAt: v.startsAt, entryClosesAt, finishAt, leaderboardAt, leaderboardOpen: !!leaderboardAt && now >= leaderboardAt,
         durationMin: v.durationMin, questionCount: v.questionCount, maxScore: v.maxScore,
-        locked: t.access === 'paid' && !paid,
+        pricePaise: t.pricePaise,
+        locked: this.access.isLocked(t, paid, bought.has(t.id)),
         mine: mine ? { attemptId: mine.id, submitted: mine.status !== 'in_progress' } : null,
       }];
     });
@@ -240,8 +245,8 @@ export class TestsCatalogService {
       where: { id: test.publishedVersionId! },
       include: { sections: { orderBy: { position: 'asc' }, include: { _count: { select: { questions: true } } } } },
     });
-    const [paid, attempts] = await Promise.all([
-      this.access.canAccess(userId, test.access, test.examId),
+    const [open, attempts] = await Promise.all([
+      this.access.canOpenTest(userId, test),
       this.prisma.attempt.findMany({ where: { userId, testVersionId: v.id }, orderBy: { startedAt: 'desc' }, select: { id: true, status: true, attemptNo: true, isRanked: true, startedAt: true, submittedAt: true } }),
     ]);
     return {
@@ -252,7 +257,8 @@ export class TestsCatalogService {
       kind: test.kind,
       mode: test.mode,
       access: test.access,
-      locked: !paid,
+      pricePaise: test.pricePaise,
+      locked: !open,
       version: v.version,
       durationMin: v.durationMin,
       questionCount: v.questionCount,

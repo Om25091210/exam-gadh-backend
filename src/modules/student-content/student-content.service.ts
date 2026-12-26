@@ -28,15 +28,21 @@ export class StudentContentService {
     return { status: 'published' as const, OR: [{ publishAt: null }, { publishAt: { lte: now } }] };
   }
 
+  /** This exam's items, plus the ones marked for every exam. A student with no exam chosen yet sees only the shared ones. */
+  private forExam(examId: string | undefined) {
+    return { OR: [{ examId: null }, ...(examId ? [{ examId }] : [])] };
+  }
+
   // ------------------------------------------------------------------ current affairs
   async ca(userId: string, q: z.infer<typeof caQuery>) {
     const now = this.clock.now();
+    const exam = await this.access.examFor(userId);
     const where: Prisma.CurrentAffairWhereInput = {
-      ...this.live(now),
+      AND: [this.live(now), this.forExam(exam)],
       category: q.category,
       topicCode: q.topic,
       ...(q.date ? { date: new Date(q.date) } : q.from || q.to ? { date: { gte: q.from ? new Date(q.from) : undefined, lte: q.to ? new Date(q.to) : undefined } } : {}),
-      ...(q.q ? { AND: [{ OR: [{ titleEn: { contains: q.q, mode: 'insensitive' } }, { titleHi: { contains: q.q, mode: 'insensitive' } }, { summaryEn: { contains: q.q, mode: 'insensitive' } }] }] } : {}),
+      ...(q.q ? { OR: [{ titleEn: { contains: q.q, mode: 'insensitive' } }, { titleHi: { contains: q.q, mode: 'insensitive' } }, { summaryEn: { contains: q.q, mode: 'insensitive' } }] } : {}),
     };
     const [total, rows, paid] = await Promise.all([
       this.prisma.currentAffair.count({ where }),
@@ -47,11 +53,12 @@ export class StudentContentService {
   }
 
   /** Months that have items (newest first) and the subject categories inside a region / month, for the feed's month strip and filter chips. */
-  async caFacets(q: { category?: 'CG' | 'NAT'; month?: string }) {
+  async caFacets(userId: string, q: { category?: 'CG' | 'NAT'; month?: string }) {
     const now = this.clock.now();
-    const live = { ...this.live(now), ...(q.category ? { category: q.category } : {}) };
+    const exam = (await this.access.examFor(userId)) ?? null;
+    const live = { AND: [this.live(now), this.forExam(exam ?? undefined)], ...(q.category ? { category: q.category } : {}) };
     const [months, cats] = await Promise.all([
-      this.prisma.$queryRaw<Array<{ month: string; n: bigint }>>`SELECT to_char(date, 'YYYY-MM') AS month, count(*) AS n FROM "CurrentAffair" WHERE status = 'published' AND (${q.category ?? null}::text IS NULL OR category = ${q.category ?? null}) AND ("publishAt" IS NULL OR "publishAt" <= ${now}) GROUP BY 1 ORDER BY 1 DESC`,
+      this.prisma.$queryRaw<Array<{ month: string; n: bigint }>>`SELECT to_char(date, 'YYYY-MM') AS month, count(*) AS n FROM "CurrentAffair" WHERE status = 'published' AND (${q.category ?? null}::text IS NULL OR category = ${q.category ?? null}) AND ("publishAt" IS NULL OR "publishAt" <= ${now}) AND ("examId" IS NULL OR "examId" = ${exam}) GROUP BY 1 ORDER BY 1 DESC`,
       this.prisma.currentAffair.findMany({
         where: { ...live, topicCode: { not: null }, ...(q.month ? { date: { gte: new Date(`${q.month}-01T00:00:00.000Z`), lt: new Date(Date.UTC(Number(q.month.slice(0, 4)), Number(q.month.slice(5, 7)), 1)) } } : {}) },
         select: { topicCode: true, tags: true },
@@ -83,8 +90,9 @@ export class StudentContentService {
   async caMonth(userId: string, month: string) {
     const start = new Date(`${month}-01T00:00:00.000Z`);
     const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const exam = await this.access.examFor(userId);
     const [rows, paid] = await Promise.all([
-      this.prisma.currentAffair.findMany({ where: { ...this.live(this.clock.now()), date: { gte: start, lt: end } }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
+      this.prisma.currentAffair.findMany({ where: { AND: [this.live(this.clock.now()), this.forExam(exam)], date: { gte: start, lt: end } }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
       this.access.hasPaidAccess(userId),
     ]);
     const days = new Map<string, ReturnType<StudentContentService['caView']>[]>();
@@ -158,11 +166,12 @@ export class StudentContentService {
   async pyq(userId: string, q: z.infer<typeof pyqQuery>) {
     const tests = await this.prisma.test.findMany({ where: { kind: 'pyq', archived: false, ownerUserId: null, publishedVersionId: { not: null }, examId: q.examId, pyqYear: q.year }, orderBy: [{ pyqYear: 'desc' }, { titleEn: 'asc' }], include: { paper: { select: { code: true, nameEn: true, nameHi: true } } } });
     const paid = await this.access.hasPaidAccess(userId);
+    const bought = await this.access.boughtTests(userId, tests.filter((t) => t.pricePaise).map((t) => t.id));
     const versions = new Map((await this.prisma.testVersion.findMany({ where: { id: { in: tests.map((t) => t.publishedVersionId!) } }, select: { id: true, questionCount: true, durationMin: true, maxScore: true } })).map((v) => [v.id, v]));
     const byYear = new Map<number | null, unknown[]>();
     for (const t of tests) {
       const v = versions.get(t.publishedVersionId!);
-      byYear.set(t.pyqYear, [...(byYear.get(t.pyqYear) ?? []), { id: t.id, examId: t.examId, titleEn: t.titleEn, titleHi: t.titleHi, year: t.pyqYear, paper: t.paper, questionCount: v?.questionCount, durationMin: v?.durationMin, maxScore: v?.maxScore, access: t.access, locked: t.access === 'paid' && !paid }]);
+      byYear.set(t.pyqYear, [...(byYear.get(t.pyqYear) ?? []), { id: t.id, examId: t.examId, titleEn: t.titleEn, titleHi: t.titleHi, year: t.pyqYear, paper: t.paper, questionCount: v?.questionCount, durationMin: v?.durationMin, maxScore: v?.maxScore, access: t.access, pricePaise: t.pricePaise, locked: this.access.isLocked(t, paid, bought.has(t.id)) }]);
     }
     return { years: [...byYear.entries()].map(([year, papers]) => ({ year, papers })) };
   }
@@ -194,10 +203,11 @@ export class StudentContentService {
     const bestPct = new Map<string, number>();
     for (const r of finished) bestPct.set(r.version.testId, Math.max(bestPct.get(r.version.testId) ?? -Infinity, r.maxScore ? Math.round((r.score / r.maxScore) * 1000) / 10 : 0));
     const [enrolled, paid] = await Promise.all([this.prisma.enrollment.findUnique({ where: { userId_seriesId: { userId, seriesId: id } } }), this.access.hasPaidAccess(userId)]);
+    const bought = await this.access.boughtTests(userId, tests.filter((t) => t.pricePaise).map((t) => t.id));
     return {
       id: s.id, examId: s.examId, titleEn: s.titleEn, titleHi: s.titleHi, descEn: s.descEn, descHi: s.descHi, access: s.access, enrolled: !!enrolled, locked: s.access === 'paid' && !paid,
       progress: { total: tests.length, attempted: tests.filter((t) => bestPct.has(t.id)).length },
-      tests: tests.map((t) => ({ id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, kind: t.kind, mode: t.mode, access: t.access, locked: t.access === 'paid' && !paid, bestPct: bestPct.get(t.id) ?? null })),
+      tests: tests.map((t) => ({ id: t.id, titleEn: t.titleEn, titleHi: t.titleHi, kind: t.kind, mode: t.mode, access: t.access, pricePaise: t.pricePaise, locked: this.access.isLocked(t, paid, bought.has(t.id)), bestPct: bestPct.get(t.id) ?? null })),
     };
   }
 

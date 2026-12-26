@@ -44,6 +44,7 @@ export const currentAffairSchema = z.object({
   sourceUrl: url.nullable().optional(),
   imageKey: s3key('public/ca-images').nullable().optional(),
   quizTestId: z.string().uuid().nullable().optional(),
+  examId: code.nullable().optional(),
   access: access.default('free'),
   status: status.default('draft'),
   publishAt: date.nullable().optional(),

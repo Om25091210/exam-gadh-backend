@@ -31,8 +31,8 @@ export class StudentContentController {
 
   /** Month strip and category chips of the current-affairs feed. */
   @Get('ca/facets')
-  caFacets(@Query(zod(facetQuery)) q: z.infer<typeof facetQuery>) {
-    return this.svc.caFacets(q);
+  caFacets(@CurrentUser() u: AuthUser, @Query(zod(facetQuery)) q: z.infer<typeof facetQuery>) {
+    return this.svc.caFacets(u.id, q);
   }
 
   @Get('ca/monthly')

@@ -127,6 +127,7 @@ model User {
   attempts      Attempt[]
   entitlements  Entitlement[]
   orders        Order[]
+  testPurchases TestPurchase[]
   enrollments   Enrollment[]
   bookmarks     Bookmark[]
   noteLikes     NoteLike[]
@@ -347,6 +348,8 @@ model Question {
   pyqYear       Int?
   pyqExamId     String?
   pyqPaperCode  String?
+  /// Which exam this question belongs to (practice, battle and tests only draw from the student's exam). null = shared by every exam.
+  examId        String?
   tags          String[]
   hasEn         Boolean       @default(false)
   hasHi         Boolean       @default(false)
@@ -369,6 +372,7 @@ model Question {
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "Question_searchText_trgm")
   @@index([hasEn, hasHi])
   @@index([pyqExamId, pyqYear])
+  @@index([examId, status])
 }
 
 model QuestionVersion {
@@ -484,6 +488,8 @@ model CurrentAffair {
   sourceUrl  String?
   imageKey   String?
   quizTestId String?
+  /// Which exam this item is for; null = every exam.
+  examId     String?
   access     AccessLevel   @default(free)
   status     ContentStatus @default(draft)
   publishAt  DateTime?
@@ -491,6 +497,7 @@ model CurrentAffair {
 
   @@index([status, date])
   @@index([category, date])
+  @@index([examId, status, date])
 }
 
 model DailyQuiz {
@@ -581,6 +588,8 @@ model Test {
   kind               TestKind
   mode               TestMode    @default(static)
   access             AccessLevel @default(free)
+  /// Pay-per-test: when set, this one test is bought separately for this many paise (a premium plan does not unlock it). null = priced by `access` only.
+  pricePaise         Int?
   subjectCode        String?
   topicCode          String?
   pyqYear            Int?
@@ -600,6 +609,8 @@ model Test {
   paper    ExamPaper?       @relation(fields: [paperId], references: [id])
   versions TestVersion[]    @relation("TestVersions")
   series   TestSeriesItem[]
+  orders    Order[]
+  purchases TestPurchase[]
 
   @@index([examId, kind, archived])
   @@index([ownerUserId])
@@ -1002,8 +1013,10 @@ model Entitlement {
 model Order {
   id              String      @id @default(uuid()) @db.Uuid
   userId          String      @db.Uuid
-  planId          String
-  months          Int
+  /// Plan orders have a plan and months; a pay-per-test order has a testId instead.
+  planId          String?
+  testId          String?     @db.Uuid
+  months          Int         @default(0)
   amountPaise     Int
   currency        String      @default("INR")
   status          OrderStatus @default(created)
@@ -1012,11 +1025,29 @@ model Order {
   createdAt       DateTime    @default(now())
 
   user        User         @relation(fields: [userId], references: [id])
-  plan        Plan         @relation(fields: [planId], references: [id])
+  plan        Plan?        @relation(fields: [planId], references: [id])
+  test        Test?        @relation(fields: [testId], references: [id])
   payments    Payment[]
   entitlement Entitlement?
+  purchase    TestPurchase?
 
   @@index([userId, createdAt])
+}
+
+/// A student bought one test (pay-per-test); it stays theirs for good.
+model TestPurchase {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  testId      String   @db.Uuid
+  orderId     String   @unique @db.Uuid
+  amountPaise Int
+  createdAt   DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test  Test  @relation(fields: [testId], references: [id])
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, testId])
 }
 
 model Payment {

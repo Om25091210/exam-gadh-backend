@@ -20,6 +20,8 @@ const base = z.object({
   pyqYear: z.number().int().min(1950).max(2100).nullable().optional(),
   pyqExamId: code.nullable().optional(),
   pyqPaperCode: code.nullable().optional(),
+  /** The exam this question belongs to (null = shared by every exam). */
+  examId: code.nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
 });
 
@@ -45,6 +47,7 @@ export interface PreparedQuestion {
     pyqYear: number | null;
     pyqExamId: string | null;
     pyqPaperCode: string | null;
+    examId: string | null;
     tags: string[];
     hasEn: boolean;
     hasHi: boolean;
@@ -84,6 +87,7 @@ export function prepareQuestion(input: QuestionInput): { ok: true; value: Prepar
         pyqYear: input.pyqYear ?? null,
         pyqExamId: input.pyqExamId ?? null,
         pyqPaperCode: input.pyqPaperCode ?? null,
+        examId: input.examId ?? (input.source === 'pyq' ? input.pyqExamId ?? null : null),
         tags: input.tags,
         hasEn: v.value.hasEn,
         hasHi: v.value.hasHi,
@@ -102,6 +106,7 @@ export const listQuery = z.object({
   type: z.enum(QUESTION_TYPES).optional(),
   topicCode: code.optional(),
   subtopicCode: code.optional(),
+  examId: code.optional(),
   difficulty: z.coerce.number().int().min(1).max(3).optional(),
   source: z.enum(['original', 'pyq']).optional(),
   pyqYear: z.coerce.number().int().optional(),

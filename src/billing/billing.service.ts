@@ -122,6 +122,25 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  /** Buys one test (pay-per-test): the amount is the test's own price, never anything the client sends. */
+  async createTestOrder(userId: string, testId: string) {
+    this.requirePayments();
+    const test = await this.prisma.test.findFirst({ where: { id: testId, archived: false, ownerUserId: null, publishedVersionId: { not: null } } });
+    if (!test) throw notFound('Test');
+    if (!test.pricePaise) throw badRequest('NOT_FOR_SALE', 'This test is not sold separately');
+    if (await this.prisma.testPurchase.findUnique({ where: { userId_testId: { userId, testId } } })) throw conflict('ALREADY_PURCHASED', 'You already own this test');
+    const amountPaise = test.pricePaise;
+    const order = await this.prisma.order.create({ data: { userId, testId, amountPaise, razorpayOrderId: `pending_${crypto.randomUUID()}` } });
+    try {
+      const g = await this.gateway.createOrder({ amountPaise, receipt: order.id.slice(0, 40), notes: { orderId: order.id, userId, testId } });
+      await this.prisma.order.update({ where: { id: order.id }, data: { razorpayOrderId: g.id } });
+      return { orderId: order.id, razorpayOrderId: g.id, amountPaise, currency: 'INR', keyId: this.gateway.keyId };
+    } catch (e) {
+      await this.prisma.order.update({ where: { id: order.id }, data: { status: OrderStatus.failed } });
+      throw e;
+    }
+  }
+
   /** Client-side confirmation: a valid signature proves Razorpay captured this payment for this order. */
   async verify(userId: string, orderId: string, paymentId: string, signature: string) {
     this.requirePayments();
@@ -184,6 +203,10 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
         });
         await tx.order.update({ where: { id: order.id }, data: { status: OrderStatus.paid } });
         const now = new Date();
+        if (order.testId) {
+          // one test bought on its own: it is theirs from now on
+          await tx.testPurchase.upsert({ where: { userId_testId: { userId: order.userId, testId: order.testId } }, create: { userId: order.userId, testId: order.testId, orderId: order.id, amountPaise: order.amountPaise }, update: {} });
+        } else if (order.planId) {
         // Renewals stack: start from the end of the current entitlement for the same plan.
         const current = await tx.entitlement.findFirst({
           where: { userId: order.userId, planId: order.planId, revokedAt: null, endsAt: { gt: now } },
@@ -200,6 +223,7 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
             orderId: order.id,
           },
         });
+        }
         const [{ n: seq }] = await tx.$queryRaw<Array<{ n: bigint }>>`SELECT nextval('invoice_number_seq') AS n`;
         await tx.invoice.create({ data: { orderId: order.id, number: `EG-${now.getUTCFullYear()}-${String(seq).padStart(6, '0')}` } });
         await tx.auditLog.create({ data: { actor: 'system', actorType: 'system', action: 'payment.captured', targetType: 'order', target: order.id, meta: { paymentId: p.id } } });

@@ -36,8 +36,8 @@ export class AttemptsService {
   async startOrResume(userId: string, testId: string, opts: StartAttemptDto, clientId: string) {
     const test = await this.prisma.test.findFirst({ where: { id: testId, archived: false, OR: [{ ownerUserId: null }, { ownerUserId: userId }] } }); // someone else's personal set is simply not found
     if (!test || !test.publishedVersionId) throw notFound('Test');
-    if (!(await this.access.canAccess(userId, test.access, test.examId))) {
-      throw new ApiError(403, 'PAYMENT_REQUIRED', 'A paid plan is required for this test');
+    if (!(await this.access.canOpenTest(userId, test))) {
+      throw test.pricePaise ? new ApiError(403, 'PURCHASE_REQUIRED', 'Buy this test to take it') : new ApiError(403, 'PAYMENT_REQUIRED', 'A paid plan is required for this test');
     }
     // the daily quiz is a premium perk: free students are told about it, but need a plan to attempt it
     if ((await this.prisma.dailyQuiz.count({ where: { testId } })) > 0 && !(await this.access.hasPaidAccess(userId))) {

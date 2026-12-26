@@ -6,7 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class QuestionsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  where(f: { status?: ContentStatus; type?: string; topicCode?: string; subtopicCode?: string; difficulty?: number; source?: string; pyqYear?: number; missing?: 'hi' | 'en' | 'any'; reported?: boolean; q?: string; tag?: string }): Prisma.QuestionWhereInput {
+  where(f: { status?: ContentStatus; type?: string; topicCode?: string; subtopicCode?: string; difficulty?: number; source?: string; pyqYear?: number; examId?: string; missing?: 'hi' | 'en' | 'any'; reported?: boolean; q?: string; tag?: string }): Prisma.QuestionWhereInput {
     return {
       status: f.status,
       type: f.type as never,
@@ -15,6 +15,7 @@ export class QuestionsRepository {
       difficulty: f.difficulty,
       source: f.source,
       pyqYear: f.pyqYear,
+      examId: f.examId,
       ...(f.missing === 'hi' ? { hasHi: false } : f.missing === 'en' ? { hasEn: false } : f.missing === 'any' ? { OR: [{ hasHi: false }, { hasEn: false }] } : {}),
       ...(f.reported ? { reportedCount: { gt: 0 } } : {}),
       ...(f.q ? { searchText: { contains: f.q.toLowerCase(), mode: 'insensitive' as const } } : {}),

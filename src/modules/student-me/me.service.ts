@@ -1,3 +1,4 @@
+import { AccessService } from '../../access/access.service';
 import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -31,6 +32,7 @@ const DAILY_PRACTICE_SETS = 10;
 export class MeService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly access: AccessService,
     private readonly clock: Clock,
   ) {}
 
@@ -163,7 +165,8 @@ export class MeService {
       if (!(await this.prisma.topic.findUnique({ where: { code: b.topicCode } }))) throw badRequest('UNKNOWN_TOPIC', 'Unknown topic');
       topicCode = b.topicCode;
       const wrong = await this.wrongQuestionIds(userId, b.count, b.topicCode);
-      const pool = await this.prisma.question.findMany({ where: { topicCode: b.topicCode, status: 'published', type: 'single' }, select: { id: true } });
+      const exam = await this.access.examFor(userId);
+      const pool = await this.prisma.question.findMany({ where: { topicCode: b.topicCode, status: 'published', type: 'single', ...(exam ? { OR: [{ examId: null }, { examId: exam }] } : {}) }, select: { id: true } });
       const rest = shuffle(pool.map((p) => p.id).filter((id) => !wrong.includes(id)));
       questionIds = [...wrong.filter((id) => pool.some((p) => p.id === id)), ...rest].slice(0, b.count);
     } else {
@@ -235,17 +238,17 @@ export class MeService {
 
   // ------------------------------------------------------------------ purchases
   async orders(userId: string) {
-    const orders = await this.prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100, include: { plan: { select: { nameEn: true, nameHi: true } }, payments: { select: { status: true, method: true, createdAt: true } } } });
+    const orders = await this.prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100, include: { plan: { select: { nameEn: true, nameHi: true } }, test: { select: { titleEn: true, titleHi: true } }, payments: { select: { status: true, method: true, createdAt: true } } } });
     const invoices = new Map((await this.prisma.invoice.findMany({ where: { orderId: { in: orders.map((o) => o.id) } } })).map((i) => [i.orderId, i]));
-    return orders.map((o) => ({ id: o.id, planId: o.planId, planNameEn: o.plan.nameEn, planNameHi: o.plan.nameHi, months: o.months, amountPaise: o.amountPaise, currency: o.currency, status: o.status, couponCode: o.couponCode, createdAt: o.createdAt, paymentStatus: o.payments[0]?.status ?? null, invoiceNumber: invoices.get(o.id)?.number ?? null }));
+    return orders.map((o) => ({ id: o.id, planId: o.planId, planNameEn: o.plan?.nameEn ?? o.test?.titleEn ?? '', planNameHi: o.plan?.nameHi ?? o.test?.titleHi ?? '', testId: o.testId, months: o.months, amountPaise: o.amountPaise, currency: o.currency, status: o.status, couponCode: o.couponCode, createdAt: o.createdAt, paymentStatus: o.payments[0]?.status ?? null, invoiceNumber: invoices.get(o.id)?.number ?? null }));
   }
 
   async receipt(userId: string, orderId: string) {
-    const o = await this.prisma.order.findFirst({ where: { id: orderId, userId }, include: { plan: true, payments: true, user: { select: { name: true, email: true } } } });
+    const o = await this.prisma.order.findFirst({ where: { id: orderId, userId }, include: { plan: true, test: true, payments: true, user: { select: { name: true, email: true } } } });
     const inv = o && (await this.prisma.invoice.findUnique({ where: { orderId: o.id } }));
     if (!o || !inv) throw notFound('Receipt');
     const pay = o.payments.find((p) => p.status === 'captured' || p.status === 'refunded');
-    return { number: inv.number, issuedAt: inv.issuedAt, customer: { name: o.user.name, email: o.user.email }, plan: { id: o.planId, nameEn: o.plan.nameEn, nameHi: o.plan.nameHi }, months: o.months, amountPaise: o.amountPaise, currency: o.currency, couponCode: o.couponCode, paymentId: pay?.razorpayPaymentId ?? null, method: pay?.method ?? null, status: o.status };
+    return { number: inv.number, issuedAt: inv.issuedAt, customer: { name: o.user.name, email: o.user.email }, plan: { id: o.planId ?? o.testId ?? '', nameEn: o.plan?.nameEn ?? o.test?.titleEn ?? '', nameHi: o.plan?.nameHi ?? o.test?.titleHi ?? '' }, months: o.months, amountPaise: o.amountPaise, currency: o.currency, couponCode: o.couponCode, paymentId: pay?.razorpayPaymentId ?? null, method: pay?.method ?? null, status: o.status };
   }
 
   // ------------------------------------------------------------------ daily bonus chest

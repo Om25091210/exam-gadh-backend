@@ -43,7 +43,7 @@ export class TestsAdminService {
     const durationMin = c.durationMin ?? paper?.durationMin;
     if (!durationMin) throw badRequest('DURATION_REQUIRED', 'Pick a paper or give durationMin');
     return this.prisma.$transaction(async (tx) => {
-      const test = await tx.test.create({ data: { examId: input.examId, paperId: paper?.id, titleEn: input.titleEn, titleHi: input.titleHi, kind: input.kind, mode: input.mode, access: input.access, subjectCode: input.subjectCode, topicCode: input.topicCode, pyqYear: input.pyqYear, area: input.area ?? undefined, sort: input.sort ?? 0, createdById: a.admin.id } });
+      const test = await tx.test.create({ data: { examId: input.examId, paperId: paper?.id, titleEn: input.titleEn, titleHi: input.titleHi, kind: input.kind, mode: input.mode, access: input.access, pricePaise: input.priceRupees ? input.priceRupees * 100 : null, subjectCode: input.subjectCode, topicCode: input.topicCode, pyqYear: input.pyqYear, area: input.area ?? undefined, sort: input.sort ?? 0, createdById: a.admin.id } });
       const v = await tx.testVersion.create({
         data: {
           testId: test.id,
@@ -127,7 +127,8 @@ export class TestsAdminService {
   async patch(a: Actor, id: string, patch: z.infer<typeof patchTest>) {
     const before = await this.prisma.test.findUnique({ where: { id } });
     if (!before) throw notFound('Test');
-    const t = await this.prisma.test.update({ where: { id }, data: patch });
+    const { priceRupees, ...rest } = patch;
+    const t = await this.prisma.test.update({ where: { id }, data: { ...rest, ...(priceRupees !== undefined ? { pricePaise: priceRupees ? priceRupees * 100 : null } : {}) } });
     await this.log(a, 'test.updated', id, undefined, { titleEn: before.titleEn, access: before.access }, patch);
     return t;
   }

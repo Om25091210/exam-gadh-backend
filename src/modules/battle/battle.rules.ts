@@ -12,7 +12,7 @@ export interface BattleConfig {
   paidDaily: number;
 }
 
-export const BATTLE_DEFAULTS: BattleConfig = { questions: 10, roundMs: 15_000, countdownMs: 3_000, revealMs: 2_500, botAfterMs: 12_000, freeDaily: 1, paidDaily: 5 };
+export const BATTLE_DEFAULTS: BattleConfig = { questions: 10, roundMs: 10_000, countdownMs: 3_000, revealMs: 2_500, botAfterMs: 12_000, freeDaily: 1, paidDaily: 5 };
 
 /** Reads optional overrides (used by tests to run a whole battle in a second). */
 export function battleConfig(env: NodeJS.ProcessEnv = process.env): BattleConfig {

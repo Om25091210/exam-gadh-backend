@@ -75,6 +75,8 @@ export class BattleService {
    */
   async pickQuestions(topicCode: string | null, tier: number, userIds: string[] = []): Promise<BattleQuestion[] | null> {
     const n = this.config.questions;
+    // questions come from the first player's exam (plus those shared by every exam)
+    const examId = userIds.length ? ((await this.prisma.user.findUnique({ where: { id: userIds[0] }, select: { targetExam: true } }))?.targetExam ?? null) : null;
     const recent = userIds.length
       ? (await this.prisma.battle.findMany({ where: { status: { not: 'cancelled' }, players: { some: { userId: { in: userIds } } } }, orderBy: { startedAt: 'desc' }, take: 6, select: { questionIds: true } })).flatMap((b) => b.questionIds)
       : [];
@@ -91,6 +93,7 @@ export class BattleService {
               AND char_length(COALESCE(q.body->'en'->>'stem', '')) <= 170 AND char_length(COALESCE(q.body->'hi'->>'stem', '')) <= 170
               AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(q.body->'en'->'options', '[]'::jsonb) || COALESCE(q.body->'hi'->'options', '[]'::jsonb)) o WHERE char_length(o) > 60)
               AND COALESCE(q.body->'en'->>'stem', q.body->'hi'->>'stem', '') !~ '[0-9][0-9.,]*\s*[-+*/x×÷%]\s*[0-9]'
+              AND (q."examId" IS NULL OR ${examId}::text IS NULL OR q."examId" = ${examId}::text)
               AND (${difficulty}::int IS NULL OR q.difficulty = ${difficulty}::int)
               AND (${topicCode}::text IS NULL OR q."topicCode" = ${topicCode}::text)
               AND NOT (q.id::text = ANY(${skip}::text[]))

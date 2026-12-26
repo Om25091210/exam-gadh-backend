@@ -45,9 +45,10 @@ export class NotesService {
     // current affairs live in their own section; the notes library shows books and guides only
     const inLang = subjects.filter((s) => s.category === 'book' && (!f.lang || !s.lang || s.lang === f.lang));
     const examIds = new Set(inLang.map((s) => s.examId).filter(Boolean) as string[]);
-    const exams = examRows.filter((e) => examIds.has(e.id));
     const mine = f.exam ?? (await this.access.examFor(userId));
-    const exam = mine && exams.some((e) => e.id === mine) ? mine : exams[0]?.id;
+    // a student with a chosen exam sees only that exam's notes (even when it has none yet), never another exam's
+    const exams = mine ? examRows.filter((e) => e.id === mine) : examRows.filter((e) => examIds.has(e.id));
+    const exam = mine ?? exams[0]?.id;
     const ofExam = inLang.filter((s) => !s.examId || s.examId === exam);
     const stages = (['prelims', 'mains'] as const).filter((st) => ofExam.some((s) => s.stage === 'both' || s.stage === st));
     const stage = f.stage && stages.includes(f.stage) ? f.stage : stages[0];

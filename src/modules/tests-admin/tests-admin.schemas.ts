@@ -33,6 +33,8 @@ export const createTest = z.object({
   kind: z.enum(['diagnostic', 'mock', 'topic', 'subject', 'pyq', 'csat', 'sectional', 'daily', 'live']),
   mode: z.enum(['static', 'live']).default('static'),
   access: z.enum(['free', 'paid']).default('free'),
+  /** Pay-per-test price in rupees (whole rupees, at least 1). Empty = not sold separately. */
+  priceRupees: z.number().int().min(1).max(50000).nullable().optional(),
   subjectCode: code.optional(),
   topicCode: code.optional(),
   pyqYear: z.number().int().min(1950).max(2100).optional(),
@@ -41,7 +43,7 @@ export const createTest = z.object({
   config: versionConfig.default({}),
 });
 
-export const patchTest = z.object({ titleEn: text().optional(), titleHi: text().optional(), access: z.enum(['free', 'paid']).optional(), subjectCode: code.nullable().optional(), topicCode: code.nullable().optional(), pyqYear: z.number().int().min(1950).max(2100).nullable().optional(), area: areaSchema.nullable().optional(), sort: z.number().int().min(0).max(100000).optional() });
+export const patchTest = z.object({ titleEn: text().optional(), titleHi: text().optional(), access: z.enum(['free', 'paid']).optional(), priceRupees: z.number().int().min(1).max(50000).nullable().optional(), subjectCode: code.nullable().optional(), topicCode: code.nullable().optional(), pyqYear: z.number().int().min(1950).max(2100).nullable().optional(), area: areaSchema.nullable().optional(), sort: z.number().int().min(0).max(100000).optional() });
 
 export const sectionsInput = z.object({ sections: z.array(z.object({ nameEn: text(80), nameHi: text(80), durationMin: z.number().int().min(1).max(600).nullable().default(null) })).max(12) });
 

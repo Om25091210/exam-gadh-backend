@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsInt, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsUUID, IsIn, IsInt, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateOrderDto {
   @ApiProperty({ example: 'pass_prelims' })
@@ -39,4 +39,10 @@ export class RedeemCouponDto {
   @IsNotEmpty()
   @MaxLength(40)
   code!: string;
+}
+
+export class CreateTestOrderDto {
+  @ApiProperty()
+  @IsUUID()
+  testId!: string;
 }

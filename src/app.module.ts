@@ -20,6 +20,7 @@ import { AdminOpsModule } from './modules/admin-ops/admin-ops.module';
 import { CommerceAdminModule } from './modules/commerce-admin/commerce-admin.module';
 import { ContentAdminModule } from './modules/content-admin/content-admin.module';
 import { StorageModule } from './modules/storage/storage.service';
+import { TranslateModule } from './modules/translate/translate.controller';
 import { NotesModule } from './modules/notes/notes.module';
 import { StudentContentModule } from './modules/student-content/student-content.module';
 import { StudentMeModule } from './modules/student-me/student-me.module';
@@ -77,6 +78,7 @@ class ConfigModule {}
     CommerceAdminModule,
     ContentAdminModule,
     StorageModule,
+    TranslateModule,
     StudentContentModule,
     NotesModule,
     StudentMeModule,

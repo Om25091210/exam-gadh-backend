@@ -5,7 +5,7 @@ import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreateOrderDto, RedeemCouponDto, VerifyPaymentDto } from './billing.dto';
+import { CreateOrderDto, CreateTestOrderDto, RedeemCouponDto, VerifyPaymentDto } from './billing.dto';
 import { BillingService } from './billing.service';
 
 @ApiTags('billing')
@@ -32,6 +32,16 @@ export class BillingController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   order(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
     return this.billing.createOrder(user.id, dto.planId, dto.months);
+  }
+
+  /** Pay-per-test: opens a checkout for one test at its own price. */
+  @Post('billing/test-orders')
+  @HttpCode(201)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  testOrder(@CurrentUser() user: AuthUser, @Body() dto: CreateTestOrderDto) {
+    return this.billing.createTestOrder(user.id, dto.testId);
   }
 
   @Post('billing/verify')
