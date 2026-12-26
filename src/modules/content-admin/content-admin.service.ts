@@ -79,7 +79,12 @@ export class ContentAdminService {
   async list(e: EntityConfig, q: Record<string, string | number | undefined> & { page: number; pageSize: number }) {
     const now = new Date();
     const where: Record<string, unknown> = {};
-    for (const f of e.filters) if (q[f] !== undefined && q[f] !== '') where[f] = f === 'published' ? q[f] === 'true' : q[f];
+    for (const f of e.filters) {
+      if (q[f] === undefined || q[f] === '') continue;
+      // an exam's list also shows what is marked for every exam
+      if (f === 'examId') where.AND = [{ OR: [{ examId: q[f] }, { examId: null }] }];
+      else where[f] = f === 'published' ? q[f] === 'true' : q[f];
+    }
     if (q.q) where.OR = e.search.map((f) => ({ [f]: { contains: String(q.q), mode: 'insensitive' } }));
     // a note's body can be megabytes: the list never carries it
     const omit = e.delegate === 'note' ? { sections: true } : undefined;

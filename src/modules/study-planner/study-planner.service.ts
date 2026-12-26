@@ -71,7 +71,8 @@ export class StudyPlannerService {
       this.prisma.user.findUnique({ where: { id: userId }, select: { targetExam: true } }),
     ]);
     const out = [];
-    for (const e of exams) {
+    // the planner is for the exam the student chose (every exam only while none is chosen yet)
+    for (const e of exams.filter((x) => !user?.targetExam || x.id === user.targetExam)) {
       const stages: { stage: 'prelims' | 'mains'; items: number }[] = [{ stage: 'prelims', items: (await this.syllabus(e.id, 'prelims', userId, 'hi')).length }];
       if (e.hasMains || e.papers.some((p) => p.stage === 'mains')) stages.push({ stage: 'mains', items: (await this.syllabus(e.id, 'mains', userId, 'hi')).length });
       out.push({ id: e.id, nameEn: e.nameEn, nameHi: e.nameHi, shortEn: e.shortEn, shortHi: e.shortHi, stages });
