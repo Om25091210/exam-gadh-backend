@@ -20,6 +20,11 @@ export const SETTING_DEFAULTS = {
   'doubts.slaHours': 48,
   'notifications.quietHours': [22, 7] as [number, number],
   'notifications.dailyCap': 2,
+  // Invite a friend: both get `days` of the plan below (empty = the first active plan). A referrer can earn at most `maxRewards` times.
+  'referral.enabled': true,
+  'referral.days': 7,
+  'referral.planId': '',
+  'referral.maxRewards': 20,
   // Android app updates: the newest build on Play, the oldest build still allowed to run (older ones must update), and the store page.
   'app.latestVersionCode': 1,
   'app.minVersionCode': 1,

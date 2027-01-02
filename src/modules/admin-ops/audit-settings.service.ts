@@ -36,6 +36,10 @@ export const SETTING_SCHEMAS: Record<SettingKey, z.ZodType> = {
   'app.latestVersionCode': z.number().int().min(1).max(10_000_000),
   'app.minVersionCode': z.number().int().min(1).max(10_000_000),
   'app.latestVersionName': z.string().min(1).max(20),
+  'referral.enabled': z.boolean(),
+  'referral.days': z.number().int().min(1).max(90),
+  'referral.planId': z.string().max(40),
+  'referral.maxRewards': z.number().int().min(0).max(1000),
   'app.storeUrl': z.string().url().max(300).startsWith('https://'),
 };
 

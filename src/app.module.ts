@@ -27,6 +27,7 @@ import { MentorModule } from './modules/mentor/mentor.module';
 import { StudyPlannerModule } from './modules/study-planner/study-planner.module';
 import { DoubtsModule } from './modules/doubts/doubts.module';
 import { SupportModule } from './modules/support/support.module';
+import { ReferralsModule } from './modules/referrals/referrals.module';
 import { BattleModule } from './modules/battle/battle.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AdminUploadsController } from './modules/storage/uploads.controller';
@@ -85,6 +86,7 @@ class ConfigModule {}
     StudyPlannerModule,
     DoubtsModule,
     SupportModule,
+    ReferralsModule,
     BattleModule,
     NotificationsModule,
     AttemptsModule,

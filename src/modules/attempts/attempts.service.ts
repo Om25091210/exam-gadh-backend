@@ -59,6 +59,9 @@ export class AttemptsService {
     const live = v.test.mode === 'live';
     const windowOpen = live && (!v.endsAt || now <= v.endsAt);
     if (live && v.startsAt && now < v.startsAt) throw conflict('NOT_OPEN', 'This live test has not started yet');
+    // an ordinary test may also be offered for a period only (for example a year): nobody can start it outside that window
+    if (!live && v.startsAt && now < v.startsAt) throw conflict('NOT_OPEN', 'This test has not opened yet');
+    if (!live && v.endsAt && now > v.endsAt) throw conflict('TEST_CLOSED', 'This test is no longer available');
 
     const previous = await this.prisma.attempt.findMany({ where: { userId, testVersionId: v.id }, select: { isRanked: true, attemptNo: true } });
     // While a live window is open there is exactly one (ranked) attempt; afterwards extra attempts are practice only.

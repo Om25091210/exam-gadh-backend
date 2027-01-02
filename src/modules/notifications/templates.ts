@@ -1,4 +1,4 @@
-export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast' | 'live_new' | 'test_new' | 'ticket_reply';
+export type NotificationKind = 'result_ready' | 'live_test' | 'doubt_answered' | 'announcement' | 'plan_expiring' | 'study_plan_ready' | 'study_time' | 'daily_quiz' | 'morning_nudge' | 'broadcast' | 'live_new' | 'test_new' | 'ticket_reply' | 'referral_reward';
 
 interface Template {
   titleEn: string;
@@ -22,6 +22,7 @@ export const DEFAULT_TEMPLATES: Record<NotificationKind, Template> = {
   live_new: { nudge: false, titleEn: '🔴 Live test: {{title}}', titleHi: '🔴 लाइव टेस्ट: {{title}}', bodyEn: 'Starts {{when}}. One attempt only. Be on time. Leaderboard opens the next day.', bodyHi: '{{when}} को शुरू होगा। केवल एक प्रयास। समय पर रहें। लीडरबोर्ड अगले दिन खुलेगा।' },
   test_new: { nudge: false, titleEn: '🆕 New test: {{title}}', titleHi: '🆕 नया टेस्ट: {{title}}', bodyEn: 'A new test is ready for you. Tap to see it and start.', bodyHi: 'आपके लिए एक नया टेस्ट तैयार है। देखने और शुरू करने के लिए टैप करें।' },
   ticket_reply: { nudge: false, titleEn: 'Support replied to your request', titleHi: 'सपोर्ट ने आपके अनुरोध का जवाब दिया', bodyEn: '{{subject}}: tap to read the answer.', bodyHi: '{{subject}}: जवाब पढ़ने के लिए टैप करें।' },
+  referral_reward: { nudge: false, titleEn: '🎁 {{days}} free days added!', titleHi: '🎁 {{days}} दिन मुफ़्त जुड़ गए!', bodyEn: 'Your friend {{name}} joined with your code. Enjoy free Premium.', bodyHi: 'आपके दोस्त {{name}} आपके कोड से जुड़े। मुफ़्त प्रीमियम का आनंद लें।' },
   broadcast: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
   morning_nudge: { nudge: false, titleEn: '{{titleEn}}', titleHi: '{{titleHi}}', bodyEn: '{{bodyEn}}', bodyHi: '{{bodyHi}}' },
 };

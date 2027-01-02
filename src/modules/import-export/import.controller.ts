@@ -8,6 +8,7 @@ import { AdminRequest } from '../admin-auth/admin-auth.types';
 import { AdminController, RequirePermission } from '../admin-auth/admin.decorators';
 import { listQuery } from '../questions/question-input';
 import { ImportService } from './import.service';
+import { TestsImportService } from './tests-import.service';
 
 const fmt = z.object({ format: z.enum(['csv', 'xlsx']).default('csv') });
 const previewQuery = z.object({ allowDuplicates: bool.default(false) });
@@ -23,7 +24,10 @@ const send = (res: Response, f: { type: string; name: string; data: Buffer }) =>
 
 @AdminController('import')
 export class ImportController {
-  constructor(private readonly svc: ImportService) {}
+  constructor(
+    private readonly svc: ImportService,
+    private readonly tests: TestsImportService,
+  ) {}
 
   @Get('questions/template')
   @RequirePermission('import:run')
@@ -40,11 +44,22 @@ export class ImportController {
     return this.svc.preview({ admin: r.admin, ip: r.ip }, file, q.allowDuplicates);
   }
 
+  /** One workbook, one test per sheet (an "Index" sheet may name them): creates the questions and publishes the tests. */
+  @Post('tests/preview')
+  @HttpCode(200)
+  @RequirePermission('test:write')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 15 * 1024 * 1024, files: 1 } }))
+  previewTests(@Req() r: AdminRequest, @UploadedFile() file: Express.Multer.File | undefined, @Body() body: Record<string, unknown>) {
+    if (!file) throw badRequest('FILE_REQUIRED', 'Attach the .xlsx workbook in the "file" field');
+    return this.tests.preview({ admin: r.admin, ip: r.ip }, file, body);
+  }
+
   @Post('jobs/:id/commit')
   @HttpCode(200)
   @RequirePermission('import:run')
-  commit(@Req() r: AdminRequest, @Param('id', ParseUUIDPipe) id: string, @Body(zod(commitBody)) b: z.infer<typeof commitBody>) {
-    return this.svc.commit({ admin: r.admin, ip: r.ip }, id, b.skipInvalid);
+  async commit(@Req() r: AdminRequest, @Param('id', ParseUUIDPipe) id: string, @Body(zod(commitBody)) b: z.infer<typeof commitBody>) {
+    const kind = await this.svc.jobKind(r.admin.id, id);
+    return kind === 'tests' ? this.tests.commit({ admin: r.admin, ip: r.ip }, id, b.skipInvalid) : this.svc.commit({ admin: r.admin, ip: r.ip }, id, b.skipInvalid);
   }
 
   @Get('jobs')

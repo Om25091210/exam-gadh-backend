@@ -140,6 +140,7 @@ export class CommerceAdminService {
       if (full) {
         await tx.order.update({ where: { id: o.id }, data: { status: 'refunded' } });
         if (o.entitlement && !o.entitlement.revokedAt) await tx.entitlement.update({ where: { id: o.entitlement.id }, data: { revokedAt: new Date() } }); // access ends with a full refund
+        await tx.testPurchase.deleteMany({ where: { orderId: o.id } }); // a single test bought on its own is taken back too
       }
       await this.audit.log({ actorType: 'admin', actor: a.admin.id, action: 'order.refunded', targetType: 'order', target: o.id, after: { amountPaise: amount, full }, meta: { reason: input.reason, refundId, userId: o.userId }, ip: a.ip }, tx);
     });

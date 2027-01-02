@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { RawBodyRequest } from '@nestjs/common';
@@ -50,6 +50,15 @@ export class BillingController {
   @UseGuards(JwtAuthGuard)
   verify(@CurrentUser() user: AuthUser, @Body() dto: VerifyPaymentDto) {
     return this.billing.verify(user.id, dto.razorpay_order_id, dto.razorpay_payment_id, dto.razorpay_signature);
+  }
+
+  /** The result page asks this: the order's real state, checked against Razorpay when our record still says unpaid. */
+  @Get('billing/orders/:id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  orderStatus(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.billing.orderStatus(user.id, id);
   }
 
   /** "I paid but see nothing": asks Razorpay about this student's recent unpaid orders and credits any that were paid. */

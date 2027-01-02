@@ -128,6 +128,9 @@ model User {
   entitlements  Entitlement[]
   orders        Order[]
   supportTickets SupportTicket[]
+  referralCode  String?    @unique
+  referralsMade Referral[] @relation("Referrer")
+  referredBy    Referral?  @relation("Referred")
   testPurchases TestPurchase[]
   enrollments   Enrollment[]
   bookmarks     Bookmark[]
@@ -1115,6 +1118,8 @@ model ImportJob {
   rows        Json // parsed, validated rows awaiting commit
   createdAt   DateTime  @default(now())
   committedAt DateTime?
+  /// Workbook imports run in the background: { done, total, created, skipped }
+  progress    Json?
 
   @@index([adminId, createdAt])
 }
@@ -1340,4 +1345,18 @@ model SupportTicket {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// "Invite a friend": the friend enters the referrer's code once; both get free premium days (settings `referral.*`).
+model Referral {
+  id         String   @id @default(uuid()) @db.Uuid
+  referrerId String   @db.Uuid
+  referredId String   @unique @db.Uuid
+  rewardDays Int
+  createdAt  DateTime @default(now())
+
+  referrer User @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred User @relation("Referred", fields: [referredId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId, createdAt])
 }

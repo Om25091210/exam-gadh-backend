@@ -43,6 +43,7 @@ export class ImportService {
     if (rows.length === 0) throw badRequest('EMPTY_FILE', 'The file has no data rows');
     if (rows.length > MAX_ROWS) throw badRequest('TOO_MANY_ROWS', `At most ${MAX_ROWS} rows per file (this file has ${rows.length})`);
     const headers = new Set(Object.keys(rows[0]));
+    if (headers.has('question_(english)') || headers.has('test_code')) throw badRequest('USE_TEST_WORKBOOK', 'This looks like a workbook with one sheet per test. Use "Import tests from a workbook" (Import → Tests workbook): it reads every sheet and creates the tests.');
     const required = ['topic', 'answer'];
     const missing = required.filter((h) => !headers.has(h));
     if (missing.length) throw badRequest('MISSING_COLUMNS', `Missing column(s): ${missing.join(', ')}. Download the template for the expected layout.`);
@@ -174,12 +175,18 @@ export class ImportService {
     }
   }
 
+  async jobKind(adminId: string, id: string) {
+    const j = await this.prisma.importJob.findFirst({ where: { id, adminId }, select: { kind: true } });
+    if (!j) throw notFound('Import job');
+    return j.kind;
+  }
+
   async jobs(adminId: string) {
-    return this.prisma.importJob.findMany({ where: { adminId }, orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, fileName: true, status: true, rowsTotal: true, rowsOk: true, rowsFailed: true, createdAt: true, committedAt: true } });
+    return this.prisma.importJob.findMany({ where: { adminId }, orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, kind: true, fileName: true, status: true, rowsTotal: true, rowsOk: true, rowsFailed: true, progress: true, createdAt: true, committedAt: true } });
   }
 
   async job(adminId: string, id: string) {
-    const j = await this.prisma.importJob.findFirst({ where: { id, adminId }, select: { id: true, fileName: true, status: true, rowsTotal: true, rowsOk: true, rowsFailed: true, errors: true, createdAt: true, committedAt: true } });
+    const j = await this.prisma.importJob.findFirst({ where: { id, adminId }, select: { id: true, kind: true, fileName: true, status: true, rowsTotal: true, rowsOk: true, rowsFailed: true, errors: true, progress: true, createdAt: true, committedAt: true } });
     if (!j) throw notFound('Import job');
     return j;
   }

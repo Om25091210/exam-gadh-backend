@@ -159,21 +159,43 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
     if (!safeEqHex(expected, signature)) {
       throw badRequest('INVALID_SIGNATURE', 'Webhook signature mismatch');
     }
-    const event = JSON.parse(rawBody.toString('utf8')) as {
+    let event: {
       event: string;
-      payload?: { payment?: { entity?: CapturedPayment & { error_description?: string } } };
+      payload?: { payment?: { entity?: CapturedPayment & { error_description?: string } }; refund?: { entity?: { id: string; payment_id: string; amount: number } } };
     };
+    try {
+      event = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      throw badRequest('INVALID_BODY', 'Webhook body is not JSON');
+    }
     const payment = event.payload?.payment?.entity;
-    switch (event.event) {
-      case 'payment.captured':
-      case 'order.paid':
-        if (payment) await this.markPaid(payment, event);
-        break;
-      case 'payment.failed':
-        if (payment) await this.markFailed(payment, event);
-        break;
-      default:
-        this.log.debug(`ignored webhook event ${event.event}`);
+    try {
+      switch (event.event) {
+        case 'payment.captured':
+        case 'order.paid':
+          if (payment) await this.markPaid(payment, event);
+          break;
+        case 'payment.failed':
+          if (payment) await this.markFailed(payment, event);
+          break;
+        case 'refund.processed':
+        case 'refund.created': {
+          const r = event.payload?.refund?.entity;
+          if (r && event.event === 'refund.processed') await this.markRefunded(r);
+          break;
+        }
+        default:
+          this.log.debug(`ignored webhook event ${event.event}`);
+      }
+    } catch (e) {
+      // The signature is valid, so Razorpay must get a 200: a 4xx/5xx makes it retry the same event for a day.
+      // Real trouble (an amount that does not match) is kept in the audit log for the admin to look at.
+      this.log.error(`webhook ${event.event} could not be applied: ${(e as Error).message}`);
+      if (e instanceof ApiError && e.getStatus() < 500) {
+        await this.prisma.auditLog.create({ data: { actor: 'system', actorType: 'system', action: 'payment.webhook_rejected', targetType: 'payment', target: payment?.id ?? null, meta: { event: event.event, code: (e as ApiError).code, orderId: payment?.order_id ?? null } } }).catch(() => undefined);
+      } else {
+        throw e; // a database outage etc.: let Razorpay retry later
+      }
     }
     return { received: true };
   }
@@ -252,6 +274,46 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.prisma.order.update({ where: { id: order.id }, data: { status: OrderStatus.failed } });
   }
 
+  /** A refund made in the Razorpay dashboard (or by the admin panel): record it and end the access when the whole payment came back. */
+  private async markRefunded(r: { id: string; payment_id: string; amount: number }) {
+    const pay = await this.prisma.payment.findUnique({ where: { razorpayPaymentId: r.payment_id }, include: { order: { include: { entitlement: true } } } });
+    if (!pay) return;
+    const known = await this.prisma.payment.findUnique({ where: { razorpayPaymentId: r.id } });
+    await this.prisma.$transaction(async (tx) => {
+      if (!known) await tx.payment.create({ data: { orderId: pay.orderId, razorpayPaymentId: r.id, amountPaise: r.amount, status: 'refunded', rawEvent: { via: 'webhook', paymentId: r.payment_id } } });
+      const refunded = (await tx.payment.findMany({ where: { orderId: pay.orderId, status: 'refunded' } })).reduce((n, x) => n + x.amountPaise, 0);
+      if (refunded >= pay.amountPaise && pay.order.status !== OrderStatus.refunded) {
+        await tx.order.update({ where: { id: pay.orderId }, data: { status: OrderStatus.refunded } });
+        if (pay.order.entitlement && !pay.order.entitlement.revokedAt) await tx.entitlement.update({ where: { id: pay.order.entitlement.id }, data: { revokedAt: new Date() } });
+        await tx.testPurchase.deleteMany({ where: { orderId: pay.orderId } });
+        await tx.auditLog.create({ data: { actor: 'system', actorType: 'system', action: 'order.refunded', targetType: 'order', target: pay.orderId, meta: { via: 'webhook', refundId: r.id } } });
+      }
+    }).catch((e) => { if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e; });
+  }
+
+  /**
+   * The truth about ONE order, for the payment result page. Paid only when our database says so, after asking Razorpay
+   * directly if it still shows unpaid here (covers UPI apps that never report back and a late webhook).
+   */
+  async orderStatus(userId: string, orderId: string) {
+    let o = await this.prisma.order.findFirst({ where: { id: orderId, userId } });
+    if (!o) throw notFound('Order');
+    if ((o.status === OrderStatus.created || o.status === OrderStatus.failed) && this.env.paymentsEnabled && !o.razorpayOrderId.startsWith('pending_')) {
+      try {
+        const list = await this.gateway.orderPayments(o.razorpayOrderId);
+        const paid = list.find((p) => p.status === 'captured');
+        if (paid) {
+          await this.markPaid({ id: paid.id, order_id: o.razorpayOrderId, amount: paid.amountPaise, method: paid.method });
+          o = await this.prisma.order.findUniqueOrThrow({ where: { id: o.id } });
+        }
+      } catch (e) {
+        this.log.warn(`status check of order ${o.id} failed: ${(e as Error).message}`);
+      }
+    }
+    const invoice = o.status === OrderStatus.paid ? await this.prisma.invoice.findUnique({ where: { orderId: o.id } }) : null;
+    return { orderId: o.id, kind: o.testId ? 'test' : 'plan', status: o.status, paid: o.status === OrderStatus.paid, amountPaise: o.amountPaise, currency: o.currency, planId: o.planId, testId: o.testId, months: o.months, invoiceNumber: invoice?.number ?? null };
+  }
+
   entitlements(userId: string) {
     return this.prisma.entitlement.findMany({
       where: { userId, revokedAt: null, endsAt: { gt: new Date() } },
@@ -267,10 +329,12 @@ export class BillingService implements OnApplicationBootstrap, OnModuleDestroy {
     if (!coupon || !coupon.active || (coupon.expiresAt && coupon.expiresAt < now)) {
       throw badRequest('INVALID_COUPON', 'This coupon is not valid');
     }
-    const already = await this.prisma.auditLog.count({ where: { actor: userId, action: 'coupon.redeem', target: code } });
-    if (already) throw conflict('COUPON_USED', 'You have already used this coupon');
 
     await this.prisma.$transaction(async (tx) => {
+      // one redemption per student and code, even when two taps arrive together
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon:${userId}:${code}`}))`;
+      const already = await tx.auditLog.count({ where: { actor: userId, action: 'coupon.redeem', target: code } });
+      if (already) throw conflict('COUPON_USED', 'You have already used this coupon');
       // Atomic cap check: the row only updates while uses remain.
       const claimed = await tx.$executeRaw`
         UPDATE "Coupon" SET "usedCount" = "usedCount" + 1

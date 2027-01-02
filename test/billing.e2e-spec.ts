@@ -165,11 +165,49 @@ describe('billing (Razorpay)', () => {
     expect(me.body).toHaveLength(1);
   });
 
-  it('webhook refuses a payment whose amount differs from the order', async () => {
+  it('webhook with a payment whose amount differs is answered 200 but grants nothing and is logged', async () => {
     const { o } = await newOrder();
-    const res = await webhook(captured(o.razorpayOrderId, 'pay_w3', 100)).expect(422);
-    expect(res.body.error.code).toBe('AMOUNT_MISMATCH');
+    await webhook(captured(o.razorpayOrderId, 'pay_w3', 100)).expect(200); // a 4xx would make Razorpay retry the same event for a day
     expect(await prisma.entitlement.count()).toBe(0);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.orderId } })).status).toBe('created');
+    expect(await prisma.auditLog.count({ where: { action: 'payment.webhook_rejected' } })).toBe(1);
+  });
+
+  describe('order status (the result page)', () => {
+    it('stays unpaid when the student cancelled, even if they already own another plan', async () => {
+      const first = await newOrder('owner2');
+      await webhook(captured(first.o.razorpayOrderId, 'pay_prev', first.o.amountPaise)).expect(200);
+      const s = await login(app, 'owner2');
+      const h = bearer(s.body.accessToken);
+      const again = (await http().post('/v1/billing/orders').set(h).send({ planId: 'pass_prelims', months: 3 }).expect(201)).body;
+      const st = (await http().get(`/v1/billing/orders/${again.orderId}`).set(h).expect(200)).body;
+      expect(st).toMatchObject({ paid: false, status: 'created', kind: 'plan' });
+    });
+
+    it('turns paid by asking the gateway when the confirmation never arrived', async () => {
+      const { h, o } = await newOrder('late');
+      const gw = app.get(PaymentGateway) as unknown as FakeGateway;
+      gw.payments = [{ id: 'pay_late', orderId: o.razorpayOrderId, amountPaise: o.amountPaise, status: 'captured', method: 'upi', createdAt: new Date() }];
+      const st = (await http().get(`/v1/billing/orders/${o.orderId}`).set(h).expect(200)).body;
+      expect(st).toMatchObject({ paid: true, status: 'paid' });
+      expect(st.invoiceNumber).toMatch(/^EG-/);
+      gw.payments = [];
+    });
+
+    it('is private to the student who made the order', async () => {
+      const { o } = await newOrder('mine');
+      const other = await login(app, 'other');
+      await http().get(`/v1/billing/orders/${o.orderId}`).set(bearer(other.body.accessToken)).expect(404);
+    });
+  });
+
+  it('a refund made in the Razorpay dashboard ends the access', async () => {
+    const { h, o } = await newOrder('refunded');
+    await webhook(captured(o.razorpayOrderId, 'pay_rf', o.amountPaise)).expect(200);
+    await webhook({ event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_x', payment_id: 'pay_rf', amount: o.amountPaise } } } }).expect(200);
+    await webhook({ event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_x', payment_id: 'pay_rf', amount: o.amountPaise } } } }).expect(200); // retry
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.orderId } })).status).toBe('refunded');
+    expect((await http().get('/v1/entitlements').set(h).expect(200)).body).toHaveLength(0);
   });
 
   it('a second purchase extends from the end of the current entitlement', async () => {
